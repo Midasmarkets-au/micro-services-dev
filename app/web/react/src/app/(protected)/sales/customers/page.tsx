@@ -577,7 +577,7 @@ export default function SalesCustomersPage() {
               key: 'newIBReferralCode',
               label: t('action.newIBReferralCode'),
               onClick: () => showNewReferral(item),
-              hidden: !siteConfig?.rebateEnabled || ibChain.length > 0,
+              hidden: !siteConfig?.rebateEnabled,
             });
           }
 
@@ -597,7 +597,7 @@ export default function SalesCustomersPage() {
     );
 
     return cols;
-  }, [showRoleColumn, t, tAccount, buildDetailHref, handleIbDrillDown, showRebateStat, showOpenAccount, showRebateRelation, showIbLinks, showEditSchema, showNewReferral, showUnlockEmailAddress, siteConfig, ibChain.length]);
+  }, [showRoleColumn, t, tAccount, buildDetailHref, handleIbDrillDown, showRebateStat, showOpenAccount, showRebateRelation, showIbLinks, showEditSchema, showNewReferral, showUnlockEmailAddress, siteConfig]);
   return (
     <div className="flex flex-1 min-w-0 flex-col gap-5 overflow-hidden rounded bg-surface p-5">
       {/* Tabs + 筛选区同一行 */}
@@ -717,7 +717,7 @@ export default function SalesCustomersPage() {
             if (item.role === AccountRoleTypes.Sales) {
               mobileDropdownItems.push(
                 { key: 'referralCodeList', label: t('action.referralCodeList'), onClick: () => showIbLinks(item) },
-                { key: 'newIBReferralCode', label: t('action.newIBReferralCode'), onClick: () => showNewReferral(item), hidden: !siteConfig?.rebateEnabled || ibChain.length > 0 },
+                { key: 'newIBReferralCode', label: t('action.newIBReferralCode'), onClick: () => showNewReferral(item), hidden: !siteConfig?.rebateEnabled },
               );
             }
 
