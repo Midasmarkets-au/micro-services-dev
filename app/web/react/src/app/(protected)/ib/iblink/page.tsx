@@ -70,6 +70,7 @@ export default function IBLinkPage() {
       const result = await executeRef.current(async () => fetchAction<{ data: IBLink[] }>('getIBLinks', agentAccount.uid, {
         page: 1,
         size: 100,
+        status: 0,
       }));
       if (result.success && result.data) {
         setData(Array.isArray(result.data.data) ? result.data.data : []);
