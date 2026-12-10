@@ -2162,7 +2162,10 @@
       "walletDetailRefund": "退款",
       "walletDetailRebate": "返佣",
       "walletDetailRewards": "推广奖励",
-      "walletDetailAdjust": "调整"
+      "walletDetailAdjust": "调整",
+      "totalRebate": "总返佣",
+      "receivedRebate": "个人返佣",
+      "walletBalance": "钱包余额"
     },
     "noSalesAccount": "未找到销售账户，请联系客服。",
     "selectAccount": "选择账户",
@@ -2692,7 +2695,9 @@
       "buy": "买入",
       "sell": "卖出",
       "subTotal": "小计",
-      "total": "合计"
+      "total": "合计",
+      "grams": "克",
+      "lotUnit": "手"
     },
     "transaction": {
       "title": "转账",

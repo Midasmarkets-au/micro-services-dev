@@ -2157,7 +2157,10 @@
       "walletDetailRefund": "คืนเงิน",
       "walletDetailRebate": "รีเบต",
       "walletDetailRewards": "รางวัลโปรโมชัน",
-      "walletDetailAdjust": "ปรับยอด"
+      "walletDetailAdjust": "ปรับยอด",
+      "totalRebate": "Total Rebate",
+      "receivedRebate": "Personal Rebate",
+      "walletBalance": "Wallet Balance"
     },
     "noSalesAccount": "ไม่พบบัญชีการขาย กรุณาติดต่อฝ่ายบริการลูกค้า",
     "selectAccount": "เลือกบัญชี",
@@ -2687,7 +2690,9 @@
       "buy": "ซื้อ",
       "sell": "ขาย",
       "subTotal": "ยอดรวมย่อย",
-      "total": "รวม"
+      "total": "รวม",
+      "grams": "g",
+      "lotUnit": "lots"
     },
     "transaction": {
       "title": "โอนเงิน",

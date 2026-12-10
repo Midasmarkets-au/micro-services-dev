@@ -2157,7 +2157,10 @@
       "walletDetailRefund": "សងប្រាក់",
       "walletDetailRebate": "Rebate",
       "walletDetailRewards": "រង្វាន់ promotion",
-      "walletDetailAdjust": "កែតម្រូវ"
+      "walletDetailAdjust": "កែតម្រូវ",
+      "totalRebate": "Total Rebate",
+      "receivedRebate": "Personal Rebate",
+      "walletBalance": "Wallet Balance"
     },
     "noSalesAccount": "រក​មិន​ឃើញ​គណនីលក់ សូមទំនាក់ទំនងសេវាអតិថិជន",
     "selectAccount": "ជ្រើសរើសគណនី",
@@ -2687,7 +2690,9 @@
       "buy": "ទិញ",
       "sell": "លក់",
       "subTotal": "សរុបរង",
-      "total": "សរុប"
+      "total": "សរុប",
+      "grams": "g",
+      "lotUnit": "lots"
     },
     "transaction": {
       "title": "ផ្ទេរ",

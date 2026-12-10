@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   Dialog,
   DialogContent,
@@ -21,6 +21,8 @@ import {
 } from '@/actions';
 import type { SalesClientAccount } from '@/types/sales';
 import { AccountRoleTypes } from '@/types/accounts';
+import { rebateCategoryLabel } from '@/lib/rebateCategoryLabel';
+import { filterGoldShopCategories, loadGoldShopSetting } from '../goldShop';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -114,6 +116,7 @@ export function AccountRebateRelationModal({
   account,
 }: AccountRebateRelationModalProps) {
   const t = useTranslations('sales');
+  const locale = useLocale();
   const { execute } = useServerAction({ showErrorToast: true });
   const salesAccount = useSalesStore((s) => s.salesAccount);
 
@@ -124,6 +127,7 @@ export function AccountRebateRelationModal({
   const [relationList, setRelationList] = useState<RelationItem[]>([]);
   const [allAccountType, setAllAccountType] = useState<string[]>([]);
   const [productCategory, setProductCategory] = useState<any[]>([]);
+  const [isGoldShop, setIsGoldShop] = useState(false);
   const [availableAccountType, setAvailableAccountType] = useState<string[]>(
     []
   );
@@ -138,11 +142,13 @@ export function AccountRebateRelationModal({
 
       try {
         const [
+          goldShopSetting,
           getCategoryResult,
           getDefaultLevelSettingResult,
           queryAccountsResult,
           getAgentRulesResult,
         ] = await Promise.all([
+          loadGoldShopSetting(salesAccount.uid),
           execute(getSalesSymbolCategory),
           execute(getSalesDefaultLevelSetting, salesAccount.uid),
           execute(
@@ -175,8 +181,8 @@ export function AccountRebateRelationModal({
           getCategoryResult.success && Array.isArray(getCategoryResult.data)
             ? getCategoryResult.data
             : [];
-        console.log('cats', cats);
-        setProductCategory(cats);
+        setProductCategory(filterGoldShopCategories(cats, goldShopSetting));
+        setIsGoldShop(goldShopSetting.isGoldShop);
 
         // rebateInfo: adjustRebateInfo converts arrays to objects keyed by accountType
         const agentRulesRaw = getAgentRulesResult.success
@@ -381,7 +387,8 @@ export function AccountRebateRelationModal({
                     ))}
                   </tr>
 
-                  {/* 第二行：Pips 和 Commission */}
+                  {/* 第二行：Pips 和 Commission（金店销售不展示） */}
+                  {!isGoldShop && (
                   <tr className="border-b border-[#eeeeee] text-center">
                     <td />
                     {relationList.map(({ uid }) => (
@@ -456,6 +463,7 @@ export function AccountRebateRelationModal({
                       </td>
                     ))}
                   </tr>
+                  )}
 
                   {/* 第三行："我拿多少" 百分比 */}
                   <tr className="border-b border-[#eeeeee] text-center">
@@ -490,7 +498,9 @@ export function AccountRebateRelationModal({
                       className="border-b border-[#eeeeee] text-center"
                     >
                       <td className="px-3 py-3 text-left">
-                        {category.value ?? category.name}
+                        {isGoldShop
+                          ? rebateCategoryLabel(String(category.value ?? category.name ?? ''), locale)
+                          : category.value ?? category.name}
                       </td>
                       {relationList.map(({ uid, belowAcc }) => {
                         const catKey = category.key ?? category.id;

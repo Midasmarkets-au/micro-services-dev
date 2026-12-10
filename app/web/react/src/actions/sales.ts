@@ -20,6 +20,8 @@ import type {
   SalesDefaultLevelSetting,
   SalesDefaultLevelSettingMap,
   SalesChildStat,
+  SalesAccountSummaryStat,
+  GoldShopSalesSetting,
   SalesAccountStat,
   SalesStatistics,
   SalesHierarchyNode,
@@ -741,6 +743,52 @@ export async function getSalesChildStat(
     return { success: true, data: normalized };
   } catch (error) {
     return handleApiError(error, 'Failed to fetch child stat');
+  }
+}
+
+export async function getSalesAccountSummaryStat(
+  salesUid: number,
+  accountUid: number,
+  params?: SalesListParams
+): Promise<ActionResponse<SalesAccountSummaryStat>> {
+  try {
+    const raw = await apiClient.v1.get<SalesAccountSummaryStat>(
+      `/sales/${salesUid}/account/${accountUid}/summary-stat${buildQuery(params)}`
+    );
+    const data = { ...unwrapData<SalesAccountSummaryStat>(raw) };
+    const amountFields = [
+      'depositAmounts',
+      'withdrawalAmounts',
+      'walletTransferInAmounts',
+      'accountTransferInAmounts',
+      'accountTransferOutAmounts',
+      'rebateAmounts',
+      'receivedRebateAmounts',
+      'walletBalances',
+    ] as const;
+    for (const field of amountFields) {
+      const obj = { ...(data[field] ?? {}) };
+      for (const key of Object.keys(obj)) {
+        obj[key] = normalizeAmountList(obj[key]) as number;
+      }
+      data[field] = obj;
+    }
+    return { success: true, data };
+  } catch (error) {
+    return handleApiError(error, 'Failed to fetch account summary stat');
+  }
+}
+
+export async function getSalesGoldShopSetting(
+  salesUid: number
+): Promise<ActionResponse<GoldShopSalesSetting>> {
+  try {
+    const raw = await apiClient.v1.get<GoldShopSalesSetting>(
+      `/sales/${salesUid}/account/gold-shop-setting`
+    );
+    return { success: true, data: unwrapData<GoldShopSalesSetting>(raw) };
+  } catch (error) {
+    return handleApiError(error, 'Failed to fetch gold shop setting');
   }
 }
 

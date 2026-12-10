@@ -34,6 +34,7 @@ export type { CalendarProps } from './radix/Calendar';
 
 // DatePicker & TimePicker
 export { DatePicker, formatDateForApi } from './radix/DatePicker';
+export { DateRangeSplitPicker } from './DateRangeSplitPicker';
 export type { DatePickerProps, DateRange } from './radix/DatePicker';
 export { TimePicker } from './radix/TimePicker';
 

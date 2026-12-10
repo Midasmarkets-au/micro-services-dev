@@ -617,6 +617,7 @@ export default function SalesCustomerDetailPage({
           {tab !== 'tradeReport' && (
             <div className="mb-3 w-full lg:w-auto">
               <TradeFilter
+                splitDatePicker
                 type={getFilterType(tab)}
                 filterOptions={['stateIds', 'datePicker', 'pageSize']}
                 defaultParam={{ pageSize: 15 }}
@@ -633,6 +634,7 @@ export default function SalesCustomerDetailPage({
 
         {tab === 'tradeReport' ? (
           <TradeReportTable
+            splitDatePicker
             fetchData={fetchTradeData}
             filterOptions={['isClosed', 'product', 'datePicker', 'allHistory']}
             pageSize={pageSize}

@@ -63,6 +63,7 @@ export function AgentRebateTable({
   t,
   tType,
   tAccount,
+  categoryLabel,
 }: {
   account: IBAccountLevelSetting;
   productCategory: IBProductCategory[];
@@ -73,6 +74,8 @@ export function AgentRebateTable({
   t: ReturnType<typeof useTranslations>;
   tType: ReturnType<typeof useTranslations>;
   tAccount: ReturnType<typeof useTranslations>;
+  /** 分类名覆盖，返回 undefined 时按 type.productCategory 翻译。 */
+  categoryLabel?: (raw: string) => string | undefined;
 }) {
   const [formRows, setFormRows] = useState<RebateFormRow[]>([]);
   const [percentage, setPercentage] = useState(100);
@@ -99,14 +102,14 @@ export function AgentRebateTable({
     return raw[0];
   }, [defaultLevelSetting, account.accountType, account.optionName]);
 
-  const depsKey = `${account.accountType}-${account.optionName}-${isRoot}-${productCategory.length}`;
+  const depsKey = `${account.accountType}-${account.optionName}-${isRoot}-${productCategory.length}-${categoryLabel ? 'label' : ''}`;
   const [prevDepsKey, setPrevDepsKey] = useState('');
   if (prevDepsKey !== depsKey) {
     setPrevDepsKey(depsKey);
     if (productCategory.length) {
       setFormRows(productCategory.map(cat => ({
         cid: cat.key,
-        name: categoryNameMap[cat.value] ?? categoryNameMap[cat.value.replace(/\./g, '_')] ?? cat.value,
+        name: categoryLabel?.(cat.value) ?? categoryNameMap[cat.value] ?? categoryNameMap[cat.value.replace(/\./g, '_')] ?? cat.value,
         total: account.items[cat.key] ?? resolvedDefault?.category?.[cat.key] ?? resolvedDefault?.Category?.[cat.key] ?? 0,
         r: 0,
       })));

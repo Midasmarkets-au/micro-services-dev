@@ -615,6 +615,7 @@ export default function SalesCustomersPage() {
             showMultiLevel
             showActiveFilter={activeTab === 'client'}
             showDatePicker={activeTab === 'client'}
+            splitDatePicker
             onSearch={handleFilterSearch}
             onReset={handleFilterReset}
             isLoading={isLoading}

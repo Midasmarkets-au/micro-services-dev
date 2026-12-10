@@ -23,6 +23,7 @@ import {
   SelectContent,
   SelectItem,
   DatePicker,
+  DateRangeSplitPicker,
   Icon,
   Switch,
 } from '@/components/ui';
@@ -216,6 +217,8 @@ export interface TradeFilterProps {
   walletTransactionStatusOptions?: SelectOption[];
   /** 订单类型选项 */
   orderOptions?: SelectOption[];
+  /** 日期筛选拆成开始时间、结束时间两个框（销售中心使用）。 */
+  splitDatePicker?: boolean;
 }
 
 // ====================================================================
@@ -279,6 +282,7 @@ export const TradeFilter = forwardRef<TradeFilterRef, TradeFilterProps>(function
     walletTransactionTypeOptions,
     walletTransactionStatusOptions,
     orderOptions,
+    splitDatePicker = false,
   },
   ref,
 ) {
@@ -981,13 +985,21 @@ export const TradeFilter = forwardRef<TradeFilterRef, TradeFilterProps>(function
       {/* 日期选择器 */}
       {visibleFields.has('datePicker') && (
         <div className="shrink-0">
-          <DatePicker
-            mode="range"
-            size="sm"
-            value={dateRange}
-            onChange={handleDateRangeChange}
-            className="w-auto"
-          />
+          {splitDatePicker ? (
+            <DateRangeSplitPicker
+              size="sm"
+              value={dateRange}
+              onChange={handleDateRangeChange}
+            />
+          ) : (
+            <DatePicker
+              mode="range"
+              size="sm"
+              value={dateRange}
+              onChange={handleDateRangeChange}
+              className="w-auto"
+            />
+          )}
         </div>
       )}
 
