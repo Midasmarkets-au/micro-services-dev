@@ -217,6 +217,7 @@ export default function SalesTransactionPage() {
   return (
     <div className="flex flex-1 min-w-0 flex-col gap-5 rounded bg-surface p-5">
       <TradeFilter
+        splitDatePicker
         type="transaction"
         filterOptions={['datePicker', 'target', 'allHistory']}
         defaultParam={defaultFilterParam}

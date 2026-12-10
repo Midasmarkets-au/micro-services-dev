@@ -2157,7 +2157,10 @@
       "walletDetailRefund": "退款",
       "walletDetailRebate": "返佣",
       "walletDetailRewards": "推廣獎勵",
-      "walletDetailAdjust": "調整"
+      "walletDetailAdjust": "調整",
+      "totalRebate": "總返佣",
+      "receivedRebate": "個人返佣",
+      "walletBalance": "錢包餘額"
     },
     "noSalesAccount": "未找到銷售帳戶，請聯絡客服。",
     "selectAccount": "選擇帳戶",
@@ -2687,7 +2690,9 @@
       "buy": "買入",
       "sell": "賣出",
       "subTotal": "小計",
-      "total": "合計"
+      "total": "合計",
+      "grams": "克",
+      "lotUnit": "手"
     },
     "transaction": {
       "title": "轉帳",

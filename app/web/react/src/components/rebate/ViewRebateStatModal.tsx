@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/radix/Dialog';
-import { Button, BalanceShow, DatePicker, DataTable, Icon } from '@/components/ui';
+import { Button, BalanceShow, DatePicker, DateRangeSplitPicker, DataTable, Icon } from '@/components/ui';
 import type { DateRange, DataTableColumn } from '@/components/ui';
 import { CurrencyCodeMap } from '@/components/ui/BalanceShow';
 import { convertTradeTime, cn } from '@/lib/utils';
@@ -40,6 +40,8 @@ export interface RebateChildStat {
   totalWithdrawalAmountUsd?: number;
   totalAccountTransferOutAmountUsd?: number;
   walletDetails?: WalletDetailsStat;
+  receivedRebateAmounts?: Record<string, number[] | number>;
+  walletBalances?: Record<string, number[] | number>;
 }
 
 export type RebateStatFormat = 'ib' | 'sales';
@@ -69,6 +71,18 @@ export interface ViewRebateStatModalProps {
   rebateStatFormat?: RebateStatFormat;
   /** 分类金额和返佣合计截取到两位小数（不四舍五入）。 */
   truncateTotalsToTwoDecimals?: boolean;
+  /** 只显示这些币种的汇总与交易行；只有一个币种时合计按该币种展示。 */
+  currencyFilter?: number[];
+  /** 返回合约大小时，手数按 "克 · 手" 展示（克 = 手 × 合约大小）。 */
+  contractSizeOf?: (symbol: string) => number | undefined;
+  /** 交易表金额列标题，默认 fields.amount。 */
+  amountColumnTitle?: string;
+  /** 汇总分类标签覆盖，新增分类（个人返佣 / 钱包余额）必须由调用方提供。 */
+  categoryLabels?: Partial<Record<AmountCategory, string>>;
+  /** 克 / 手 单位文案，配合 contractSizeOf 使用。 */
+  volumeUnits?: { gram: string; lot: string };
+  /** 日期筛选拆成开始时间、结束时间两个框（销售中心使用）。 */
+  splitDatePicker?: boolean;
 }
 
 interface RebateSymbolRow {
@@ -76,22 +90,26 @@ interface RebateSymbolRow {
   currencyId: number;
   volume: number;
   amount: number;
+  grams?: number;
 }
 
 interface RebateTotal {
   volume: number;
   amount: number;
   currencyId: number;
+  grams?: number;
 }
 
-type AmountCategory =
+export type AmountCategory =
   | 'deposit'
   | 'accountTransferIn'
   | 'walletTransferIn'
   | 'rebate'
+  | 'receivedRebate'
   | 'withdrawal'
   | 'accountTransferOut'
-  | 'walletDetails';
+  | 'walletDetails'
+  | 'walletBalance';
 
 type WalletDetailKey = 'refund' | 'rebate' | 'rewards' | 'adjust';
 
@@ -110,9 +128,11 @@ const AMOUNT_CATEGORY_STYLE: Record<AmountCategory, string> = {
   accountTransferIn: 'bg-(--color-tag-deposit-bg) text-(--color-tag-deposit)',
   walletTransferIn: 'bg-(--color-tag-deposit-bg) text-(--color-tag-deposit)',
   rebate: 'bg-(--color-tag-rebate-bg) text-(--color-tag-rebate)',
+  receivedRebate: 'bg-(--color-tag-rebate-bg) text-(--color-tag-rebate)',
   withdrawal: 'bg-(--color-tag-withdrawal-bg) text-(--color-tag-withdrawal)',
   accountTransferOut: 'bg-(--color-tag-withdrawal-bg) text-(--color-tag-withdrawal)',
   walletDetails: 'bg-(--color-tag-rebate-bg) text-(--color-tag-rebate)',
+  walletBalance: 'bg-(--color-tag-deposit-bg) text-(--color-tag-deposit)',
 };
 
 const CATEGORY_USD_TOTAL_FIELD: Partial<Record<AmountCategory, keyof RebateChildStat>> = {
@@ -178,35 +198,54 @@ function resolveIbAmount(amounts?: Record<string, number[] | number>): number {
 function parseRebateStat(
   raw: unknown,
   format: RebateStatFormat,
+  currencyFilter?: number[],
+  contractSizeOf?: (symbol: string) => number | undefined,
 ): { rows: RebateSymbolRow[]; totals: RebateTotal[] } {
-  const items = normalizeRebateStatItems(raw);
+  const items = normalizeRebateStatItems(raw).filter(
+    (item) => !currencyFilter || currencyFilter.includes(item.currencyId ?? 0),
+  );
   if (items.length === 0) return { rows: [], totals: [] };
 
   const rows: RebateSymbolRow[] = [];
   let totalVolume = 0;
   let totalAmount = 0;
+  let totalGrams: number | undefined = contractSizeOf ? 0 : undefined;
 
   for (const item of items) {
     const volume = (item.volume || 0) / 100;
     const currencyId = item.currencyId ?? 0;
     const amount = format === 'ib' ? resolveIbAmount(item.amounts) : (item.profit ?? 0);
+    const contractSize = contractSizeOf?.(item.symbol || '');
+    const grams = contractSize ? volume * contractSize : undefined;
 
     rows.push({
       symbol: item.symbol || '',
       currencyId,
       volume,
       amount,
+      grams,
     });
 
     totalVolume += volume;
     totalAmount += amount;
+    // 有任一产品没有合约大小时，合计不再换算克数
+    totalGrams = totalGrams !== undefined && grams !== undefined ? totalGrams + grams : undefined;
   }
 
   return {
     rows,
-    // 合计统一按 USD（840）展示
-    totals: [{ volume: totalVolume, amount: totalAmount, currencyId: 840 }],
+    // 合计默认按 USD（840）展示；只筛选一个币种时按该币种展示
+    totals: [{
+      volume: totalVolume,
+      amount: totalAmount,
+      currencyId: currencyFilter?.length === 1 ? currencyFilter[0] : 840,
+      grams: totalGrams,
+    }],
   };
+}
+
+function formatGramValue(grams: number): string {
+  return Number.isInteger(grams) ? String(grams) : grams.toFixed(2);
 }
 
 export function ViewRebateStatModal({
@@ -218,8 +257,20 @@ export function ViewRebateStatModal({
   fetchRebateStat,
   rebateStatFormat = 'ib',
   truncateTotalsToTwoDecimals = false,
+  currencyFilter,
+  contractSizeOf,
+  amountColumnTitle,
+  categoryLabels,
+  volumeUnits,
+  splitDatePicker = false,
 }: ViewRebateStatModalProps) {
   const t = useTranslations(translationNamespace);
+  const amountCurrencyId = currencyFilter?.length === 1 ? currencyFilter[0] : 840;
+  const formatVolume = (volume: number, grams?: number) => {
+    const lots = truncateTotalsToTwoDecimals ? formatTruncated(volume, 2) : volume.toFixed(2);
+    if (grams === undefined || !volumeUnits) return lots;
+    return `${formatGramValue(grams)} ${volumeUnits.gram} · ${lots} ${volumeUnits.lot}`;
+  };
 
   const [isLoading, setIsLoading] = useState(false);
   const [stats, setStats] = useState<RebateChildStat | null>(null);
@@ -240,7 +291,12 @@ export function ViewRebateStatModal({
       }
 
       if (rebateResult.success && rebateResult.data) {
-        const parsed = parseRebateStat(rebateResult.data, rebateStatFormat);
+        const parsed = parseRebateStat(
+          rebateResult.data,
+          rebateStatFormat,
+          currencyFilter,
+          contractSizeOf,
+        );
         setRebateList(parsed.rows);
         setRebateTotals(parsed.totals);
       } else {
@@ -250,7 +306,7 @@ export function ViewRebateStatModal({
     } finally {
       setIsLoading(false);
     }
-  }, [fetchChildStat, fetchRebateStat, rebateStatFormat]);
+  }, [fetchChildStat, fetchRebateStat, rebateStatFormat, currencyFilter, contractSizeOf]);
 
   useEffect(() => {
     if (open && account) {
@@ -296,11 +352,11 @@ export function ViewRebateStatModal({
       title: t('fields.volume'),
       skeletonWidth: 'w-16',
       align: 'right',
-      render: (row) => row.volume.toFixed(2),
+      render: (row) => (row.grams === undefined ? row.volume.toFixed(2) : formatVolume(row.volume, row.grams)),
     },
     {
       key: 'amount',
-      title: t('fields.amount'),
+      title: amountColumnTitle ?? t('fields.amount'),
       skeletonWidth: 'w-24',
       align: 'right',
       render: (row) => (
@@ -308,13 +364,14 @@ export function ViewRebateStatModal({
           balance={truncateTotalsToTwoDecimals
             ? truncateBalanceToTwoDisplayDecimals(row.amount)
             : row.amount}
-          currencyId={840}
+          currencyId={amountCurrencyId}
           fractionDigits={truncateTotalsToTwoDecimals ? 2 : undefined}
           className={row.amount <= 0 ? 'error-text' : ''}
         />
       ),
     },
-  ], [t, truncateTotalsToTwoDecimals]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ], [t, truncateTotalsToTwoDecimals, amountColumnTitle, amountCurrencyId, volumeUnits]);
 
   const footerRow = rebateTotals.length > 0 ? (
     <>
@@ -323,9 +380,7 @@ export function ViewRebateStatModal({
           <td className="px-5 py-4 uppercase">{t('trade.total')}</td>
           <td className="px-5 py-4">{CurrencyCodeMap[total.currencyId] || 'USD'}</td>
           <td className="px-5 py-4 text-right">
-            {truncateTotalsToTwoDecimals
-              ? formatTruncated(total.volume, 2)
-              : total.volume.toFixed(2)}
+            {formatVolume(total.volume, total.grams)}
           </td>
           <td className="px-5 py-4 text-right">
             <BalanceShow
@@ -351,6 +406,7 @@ export function ViewRebateStatModal({
     ) => {
       if (!amounts || Object.keys(amounts).length === 0) return;
       for (const [currencyId, amountVal] of Object.entries(amounts)) {
+        if (currencyFilter && !currencyFilter.includes(Number(currencyId))) continue;
         const amount = Array.isArray(amountVal) ? amountVal[0] ?? 0 : Number(amountVal) || 0;
         rows.push({ category, currencyId: Number(currencyId), amount });
       }
@@ -367,8 +423,10 @@ export function ViewRebateStatModal({
     pushCategoryRows('accountTransferIn', stats.accountTransferInAmounts);
     pushCategoryRows('walletTransferIn', stats.walletTransferInAmounts);
     pushCategoryRows('rebate', stats.rebateAmounts);
+    pushCategoryRows('receivedRebate', stats.receivedRebateAmounts);
     pushCategoryRows('withdrawal', stats.withdrawalAmounts);
     pushCategoryRows('accountTransferOut', stats.accountTransferOutAmounts);
+    pushCategoryRows('walletBalance', stats.walletBalances);
 
     const walletDetailLabel: Record<WalletDetailKey, string> = {
       refund: t('menu.walletDetailRefund'),
@@ -384,6 +442,7 @@ export function ViewRebateStatModal({
       if (!detail?.amounts || Object.keys(detail.amounts).length === 0) continue;
       hasWalletDetailRows = true;
       for (const [currencyId, amountVal] of Object.entries(detail.amounts)) {
+        if (currencyFilter && !currencyFilter.includes(Number(currencyId))) continue;
         rows.push({
           category: 'walletDetails',
           detailLabel: walletDetailLabel[key],
@@ -404,16 +463,19 @@ export function ViewRebateStatModal({
       });
     }
     return rows;
-  }, [stats, t]);
+  }, [stats, t, currencyFilter]);
 
   const amountCategoryLabel: Record<AmountCategory, string> = {
     deposit: t('menu.deposit'),
     accountTransferIn: t('menu.accountTransferIn'),
     walletTransferIn: t('menu.walletTransferIn'),
     rebate: t('menu.rebate'),
+    receivedRebate: '',
     withdrawal: t('menu.withdrawal'),
     accountTransferOut: t('menu.accountTransferOut'),
     walletDetails: t('menu.walletDetails'),
+    walletBalance: '',
+    ...categoryLabels,
   };
 
   const amountSummaryColumns = useMemo<DataTableColumn<AmountSummaryRow>[]>(() => [
@@ -464,13 +526,22 @@ export function ViewRebateStatModal({
           </DialogHeader>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <DatePicker
-              mode="range"
-              size="sm"
-              value={dateRange}
-              className="w-full sm:flex-1"
-              onChange={(val) => setDateRange(val as DateRange | undefined)}
-            />
+            {splitDatePicker ? (
+              <DateRangeSplitPicker
+                size="sm"
+                value={dateRange}
+                className="w-full sm:flex-1"
+                onChange={setDateRange}
+              />
+            ) : (
+              <DatePicker
+                mode="range"
+                size="sm"
+                value={dateRange}
+                className="w-full sm:flex-1"
+                onChange={(val) => setDateRange(val as DateRange | undefined)}
+              />
+            )}
             <div className="flex gap-3">
               <Button
                 size="sm"

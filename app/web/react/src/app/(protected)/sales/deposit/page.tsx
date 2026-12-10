@@ -19,6 +19,7 @@ import type { TagVariant } from '@/components/ui';
 import type { SalesDepositRecord, SalesDepositListResponse } from '@/types/sales';
 import { CurrencyCodeMap } from '@/components/ui';
 import { TradeFilter } from '@/components/TradeFilter';
+import { GOLD_SHOP_CURRENCY_ID, loadGoldShopSetting } from '../_components/goldShop';
 
 const DEFAULT_DEPOSIT_STATE_IDS = [350, 345];
 const TAB_FIXED_FILTER_PARAMS: Record<string, unknown> = {
@@ -75,11 +76,13 @@ export default function SalesDepositPage() {
       setIsLoading(true);
       try {
         const params = { ...filterParams, ...extraParams, ...TAB_FIXED_FILTER_PARAMS };
+        const goldShop = await loadGoldShopSetting(salesAccount.uid);
         const result = await executeRef.current(async () => fetchAction<SalesDepositListResponse>('getSalesDeposits', salesAccount.uid, {
           page: p,
           size: pageSize,
           role: isClient ? AccountRoleTypes.Client : AccountRoleTypes.IB,
           ...params,
+          ...(goldShop.isGoldShop ? { totalCurrencyId: GOLD_SHOP_CURRENCY_ID } : {}),
         }));
         if (result.success && result.data) {
           setData(Array.isArray(result.data.data) ? result.data.data : []);
@@ -188,11 +191,12 @@ export default function SalesDepositPage() {
   ], [t, tAccount]);
 
   const totalAmount = criteria?.totalAmount ?? 0;
-  const firstCurrencyId = CurrencyTypes.USD;// data[0]?.currencyId;
+  const firstCurrencyId = criteria?.totalCurrencyId ?? CurrencyTypes.USD;
 
   return (
     <div className="flex flex-1 min-w-0 flex-col gap-5 rounded bg-surface p-5">
       <TradeFilter
+        splitDatePicker
         type="deposit"
         filterOptions={['stateIds', 'account', 'datePicker', 'pageSize', 'allHistory']}
         defaultParam={{ pageSize: 25 }}
