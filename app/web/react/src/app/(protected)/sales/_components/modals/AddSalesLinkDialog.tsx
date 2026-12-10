@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { rebateCategoryZh } from '@/lib/rebateCategoryLabel';
 import {
   Dialog,
   DialogContent,
@@ -22,6 +23,12 @@ import {
 import { fetchAction } from '@/lib/api/browser-client';
 import { useSalesStore } from '@/stores/salesStore';
 import { LINK_LANGUAGE_OPTIONS } from '@/core/types/LanguageTypes';
+import {
+  GOLD_SHOP_LINK_LANGUAGE,
+  filterGoldShopCategories,
+  loadGoldShopSetting,
+  useGoldShopSetting,
+} from '../goldShop';
 const SERVICE_TYPE_IB = 300;
 const SERVICE_TYPE_CLIENT = 400;
 
@@ -75,9 +82,12 @@ export function AddSalesLinkDialog({
 }: AddSalesLinkDialogProps) {
   const t = useTranslations('sales');
   const tAccount = useTranslations('accounts');
+  const locale = useLocale();
   const { execute } = useServerAction({ showErrorToast: true });
   const salesAccount = useSalesStore((s) => s.salesAccount);
   const effectiveSalesUid = salesUidProp ?? salesAccount?.uid;
+  // 金店销售：只能建代理链接，语言固定中文。按当前选中的销售账户判断。
+  const isGoldShop = Boolean(useGoldShopSetting(salesAccount?.uid)?.isGoldShop);
 
   const [name, setName] = useState('');
   const [language, setLanguage] = useState('en-us');
@@ -108,11 +118,19 @@ export function AddSalesLinkDialog({
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (isOpen && isGoldShop) {
+      setServiceType(SERVICE_TYPE_IB);
+      setLanguage(GOLD_SHOP_LINK_LANGUAGE);
+    }
+  }, [isOpen, isGoldShop]);
+
   const initData = useCallback(async () => {
     if (initDone || initLoading || !effectiveSalesUid) return;
     setInitLoading(true);
     try {
-      const [catRes, defaultRes, accountsRes] = await Promise.all([
+      const [goldShopSetting, catRes, defaultRes, accountsRes] = await Promise.all([
+        loadGoldShopSetting(salesAccount?.uid),
         fetchAction<ProductCategory[]>('getSalesSymbolCategory'),
         fetchAction<Record<string, DefaultLevelOption[]>>(
           'getSalesDefaultLevelSetting',
@@ -126,7 +144,10 @@ export function AddSalesLinkDialog({
 
       let categories: ProductCategory[] = [];
       if (catRes.success && catRes.data) {
-        categories = catRes.data as unknown as ProductCategory[];
+        categories = filterGoldShopCategories(
+          catRes.data as unknown as ProductCategory[],
+          goldShopSetting
+        );
         setProductCategory(categories);
       }
 
@@ -177,7 +198,7 @@ export function AddSalesLinkDialog({
     } finally {
       setInitLoading(false);
     }
-  }, [effectiveSalesUid, initDone, initLoading]);
+  }, [effectiveSalesUid, salesAccount?.uid, initDone, initLoading]);
 
   useEffect(() => {
     if (isOpen && effectiveSalesUid && !initDone) {
@@ -280,7 +301,7 @@ export function AddSalesLinkDialog({
     if (!validate() || !effectiveSalesUid) return;
     setSubmitting(true);
     try {
-      if (serviceType === SERVICE_TYPE_IB) {
+      if (serviceType === SERVICE_TYPE_IB || isGoldShop) {
         const schema = selectedAccounts.map((acc) => ({
           optionName:
             acc.defaultRebateOptions[acc.selectedDefaultRebateOptions]
@@ -300,7 +321,7 @@ export function AddSalesLinkDialog({
           effectiveSalesUid,
           {
             name,
-            language: language,
+            language: isGoldShop ? GOLD_SHOP_LINK_LANGUAGE : language,
             schema,
             isAutoCreatePaymentMethod: isAutoCreate ? 1 : 0,
           } as Record<string, unknown>
@@ -435,6 +456,7 @@ export function AddSalesLinkDialog({
                     onChange={setLanguage}
                     placeholder={t('link.chooseLanguage')}
                     triggerSize="sm"
+                    disabled={isGoldShop}
                   />
                   {errors.language && (
                     <p className="mt-1 text-xs text-primary">
@@ -473,6 +495,7 @@ export function AddSalesLinkDialog({
                     </span>
                     {t('link.agent')}
                   </label>
+                  {!isGoldShop && (
                   <label
                     className="flex cursor-pointer items-center gap-2 text-sm text-text-primary"
                     onClick={() => {
@@ -495,6 +518,7 @@ export function AddSalesLinkDialog({
                     </span>
                     {t('link.client')}
                   </label>
+                  )}
                 </div>
                 {errors.serviceType && (
                   <p className="mt-1 text-xs text-primary">
@@ -582,6 +606,7 @@ export function AddSalesLinkDialog({
                                     (c) => c.key === item.cid
                                   )?.value ?? String(item.cid);
                                 const catName =
+                                  (isGoldShop ? rebateCategoryZh(rawCatName, locale) : undefined) ??
                                   productCategoryNameMap[rawCatName] ??
                                   productCategoryNameMap[
                                     rawCatName.replace(/\./g, '_')
@@ -706,18 +731,20 @@ export function AddSalesLinkDialog({
                 </div>
               )}
 
-              {/* Step 5: Auto create account */}
-              <div>
-                <label className="mb-2 block text-sm text-text-secondary">
-                  {t('link.enableAutoCreateAccount')}
-                </label>
-                <div className="flex items-center gap-3">
-                  <Switch checked={isAutoCreate} onChange={setIsAutoCreate} />
-                  <span className="text-sm text-text-primary">
-                    {isAutoCreate ? t('link.yes') : t('link.no')}
-                  </span>
+              {/* Step 5: Auto create account（金店销售不提供，固定不自动创建） */}
+              {!isGoldShop && (
+                <div>
+                  <label className="mb-2 block text-sm text-text-secondary">
+                    {t('link.enableAutoCreateAccount')}
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <Switch checked={isAutoCreate} onChange={setIsAutoCreate} />
+                    <span className="text-sm text-text-primary">
+                      {isAutoCreate ? t('link.yes') : t('link.no')}
+                    </span>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { rebateCategoryZh } from '@/lib/rebateCategoryLabel';
 import {
   Dialog,
   DialogContent,
@@ -23,7 +24,8 @@ import {
   updateSalesTopIBRebateRule,
 } from '@/actions';
 import { AccountRoleTypes } from '@/types/accounts';
-import type { SalesClientAccount } from '@/types/sales';
+import type { GoldShopSalesSetting, SalesClientAccount } from '@/types/sales';
+import { isGoldShopCategoryHidden, loadGoldShopSetting } from '../goldShop';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -60,6 +62,7 @@ export function RebateRuleEditModal({
   onSuccess,
 }: RebateRuleEditModalProps) {
   const t = useTranslations('sales');
+  const locale = useLocale();
   const tType = useTranslations('sales.type');
   const tTip = useTranslations('tip');
   const { execute } = useServerAction({ showErrorToast: true });
@@ -74,6 +77,8 @@ export function RebateRuleEditModal({
   const [productCategories, setProductCategories] = useState<
     { key: number; value: string }[]
   >([]);
+  // 金店销售只显示配置内的分类；隐藏的分类仍按原值随 items 一起提交。
+  const [goldShop, setGoldShop] = useState<GoldShopSalesSetting | null>(null);
 
   // Sales 模式专用状态
   const [filledAccountSchema, setFilledAccountSchema] = useState<
@@ -114,17 +119,15 @@ export function RebateRuleEditModal({
   const initSalesMode = useCallback(async () => {
     if (!salesAccount || !context) return;
 
-    const [catResult, availableResult, editRuleResult, defaultResult] =
+    const [goldShopSetting, catResult, availableResult, editRuleResult, defaultResult] =
       await Promise.all([
+        loadGoldShopSetting(salesAccount.uid),
         execute(getSalesSymbolCategory),
         execute(getSalesAvailableAccountTypes, salesAccount.uid),
         execute(getSalesIBRebateRuleDetail, salesAccount.uid, context.editUid),
         execute(getSalesDefaultLevelSetting, salesAccount.uid),
       ]);
-    console.log('catResult', catResult);
-    console.log('availableResult', availableResult);
-    console.log('editRuleResult', editRuleResult);
-    console.log('defaultResult', defaultResult);
+    setGoldShop(goldShopSetting);
     const categories =
       catResult.success && catResult.data
         ? (catResult.data as any[]).map((c: any) => ({
@@ -229,8 +232,9 @@ export function RebateRuleEditModal({
   const initIBMode = useCallback(async () => {
     if (!salesAccount || !context) return;
 
-    const [catResult, defaultResult, editRuleResult, parentRuleResult] =
+    const [goldShopSetting, catResult, defaultResult, editRuleResult, parentRuleResult] =
       await Promise.all([
+        loadGoldShopSetting(salesAccount.uid),
         execute(getSalesSymbolCategory),
         execute(
           getSalesAccountDefaultLevel,
@@ -248,6 +252,7 @@ export function RebateRuleEditModal({
           context.parentUid
         ),
       ]);
+    setGoldShop(goldShopSetting);
 
     const categories =
       catResult.success && catResult.data
@@ -710,10 +715,12 @@ export function RebateRuleEditModal({
                 <hr className="my-3 border-border" />
                 <div className="grid grid-cols-2 gap-2 lg:grid-cols-6">
                   {(acct.items || []).map((item: any) => {
+                    if (isGoldShopCategoryHidden(item.cid, goldShop)) return null;
                     const rawCatName =
                       productCategories.find((c) => c.key === item.cid)
                         ?.value ?? String(item.cid);
                     const catName =
+                      (goldShop?.isGoldShop ? rebateCategoryZh(rawCatName, locale) : undefined) ??
                       productCategoryNameMap[rawCatName] ??
                       productCategoryNameMap[
                         rawCatName.replace(/\./g, '_')
@@ -1065,6 +1072,7 @@ export function RebateRuleEditModal({
             </thead>
             <tbody>
               {rows.map((row: any, idx: number) => {
+                if (isGoldShopCategoryHidden(row.cid, goldShop)) return null;
                 const maxVal = editMode
                   ? (editRebateRuleItems[at]?.[row.cid] ?? row.total)
                   : row.total;
@@ -1078,7 +1086,9 @@ export function RebateRuleEditModal({
                     key={row.cid}
                     className="border-b border-dashed border-[#e4e6ef]"
                   >
-                    <td className="px-3 py-3">{row.name}</td>
+                    <td className="px-3 py-3">
+                      {(goldShop?.isGoldShop ? rebateCategoryZh(row.name, locale) : undefined) ?? row.name}
+                    </td>
                     <td className="px-3 py-3">{row.total}</td>
                     <td className="px-3 py-3">
                       <input
