@@ -465,7 +465,8 @@ export function AccountRebateRelationModal({
                   </tr>
                   )}
 
-                  {/* 第三行："我拿多少" 百分比 */}
+                  {/* 第三行："我拿多少" 百分比（只分加点/加佣收入，金店销售不展示） */}
+                  {!isGoldShop && (
                   <tr className="border-b border-[#eeeeee] text-center">
                     <td />
                     {relationList.map(({ uid, belowAcc }) => (
@@ -490,6 +491,7 @@ export function AccountRebateRelationModal({
                       </td>
                     ))}
                   </tr>
+                  )}
 
                   {/* 产品品类行 */}
                   {productCategory.map((category) => (
