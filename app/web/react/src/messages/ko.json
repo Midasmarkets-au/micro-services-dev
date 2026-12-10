@@ -2185,7 +2185,10 @@
       "walletDetailRefund": "환불",
       "walletDetailRebate": "리베이트",
       "walletDetailRewards": "프로모션 보상",
-      "walletDetailAdjust": "조정"
+      "walletDetailAdjust": "조정",
+      "totalRebate": "Total Rebate",
+      "receivedRebate": "Personal Rebate",
+      "walletBalance": "Wallet Balance"
     },
     "noSalesAccount": "영업 계정을 찾을 수 없습니다. 고객 서비스에 문의해 주세요.",
     "selectAccount": "계정 선택",
@@ -2715,7 +2718,9 @@
       "buy": "매수",
       "sell": "매도",
       "subTotal": "소계",
-      "total": "합계"
+      "total": "합계",
+      "grams": "g",
+      "lotUnit": "lots"
     },
     "transaction": {
       "title": "이체",

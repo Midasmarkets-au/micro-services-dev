@@ -108,8 +108,9 @@ function buildZeroTimeSeries(from: string, to: string): SalesTimeSeriesPoint[] {
   return rows;
 }
 
-function chartMoneyFormatter(value: number): string {
-  return `$${(Number(value || 0) / 100).toFixed(2)}`;
+function chartMoneyFormatter(value: number, currencyId = 840): string {
+  const prefix = currencyId === 840 ? '$' : `${CurrencyCodeMap[currencyId] ?? ''} `;
+  return `${prefix}${(Number(value || 0) / 100).toFixed(2)}`;
 }
 
 function SummaryMetricCard({
@@ -242,11 +243,14 @@ export default function SalesStatisticsPage() {
     async (nextCriteria: SearchCriteria) => {
       setIsLoading(true);
       try {
+        // 非美元销售账户（如金店人民币）按账户币种汇总；不传时后端按 USD 换汇，缺汇率的币种会被算成 0。
+        const accountCurrencyId = salesAccount?.currencyId;
         const params = {
           userType: nextCriteria.userType,
           timeRange: nextCriteria.timeRange,
           from: nextCriteria.from || undefined,
           to: nextCriteria.to || undefined,
+          currencyId: accountCurrencyId && accountCurrencyId !== 840 ? accountCurrencyId : undefined,
         };
         const result = await execute(async () => fetchAction<SalesStatistics>('getSalesStatistics', params));
         if (result.success && result.data) {
@@ -256,7 +260,7 @@ export default function SalesStatisticsPage() {
         setIsLoading(false);
       }
     },
-    [execute]
+    [execute, salesAccount?.currencyId]
   );
 
   useEffect(() => {
@@ -301,6 +305,7 @@ export default function SalesStatisticsPage() {
     if (!statistics || !salesAccount) return statistics;
     return scopeSalesStatistics(statistics, salesAccount.uid);
   }, [salesAccount, statistics]);
+  const summaryCurrencyId = scopedStatistics?.summaryStats?.currencyId ?? 840;
 
   const chartTimeSeries = useMemo(() => {
     const rows = scopedStatistics?.timeSeriesData;
@@ -386,7 +391,9 @@ export default function SalesStatisticsPage() {
       yaxis: {
         labels: {
           style: { fontSize: '12px', colors: '#7E8299' },
-          formatter: moneyAxis ? chartMoneyFormatter : (value) => String(Math.round(value)),
+          formatter: moneyAxis
+            ? (value) => chartMoneyFormatter(value, summaryCurrencyId)
+            : (value) => String(Math.round(value)),
         },
       },
       legend: {
@@ -396,11 +403,13 @@ export default function SalesStatisticsPage() {
       },
       tooltip: {
         y: {
-          formatter: moneyAxis ? chartMoneyFormatter : (value) => String(value),
+          formatter: moneyAxis
+            ? (value) => chartMoneyFormatter(value, summaryCurrencyId)
+            : (value) => String(value),
         },
       },
     }),
-    [chartTimeSeries, chartType]
+    [chartTimeSeries, chartType, summaryCurrencyId]
   );
 
   const tradeChartSeries = useMemo(
@@ -572,25 +581,25 @@ export default function SalesStatisticsPage() {
             <SummaryMetricCard
               title={t('totalNetDeposit')}
               iconSrc="/images/icons/ib/zijin.svg"
-              value={<BalanceShow balance={Number(summary?.totalNetDeposit ?? 0)} currencyId={840} />}
+              value={<BalanceShow balance={Number(summary?.totalNetDeposit ?? 0)} currencyId={summaryCurrencyId} />}
               loading={isLoading}
             />
             <SummaryMetricCard
               title={t('totalRebate')}
               iconSrc="/images/icons/ib/fanyong.svg"
-              value={<BalanceShow balance={Number(summary?.totalRebate ?? 0)} currencyId={840} />}
+              value={<BalanceShow balance={Number(summary?.totalRebate ?? 0)} currencyId={summaryCurrencyId} />}
               loading={isLoading}
             />
             <SummaryMetricCard
               title={t('totalDeposit')}
               iconSrc="/images/icons/ib/zijin.svg"
-              value={<BalanceShow balance={Number(summary?.totalDeposit ?? 0)} currencyId={840} />}
+              value={<BalanceShow balance={Number(summary?.totalDeposit ?? 0)} currencyId={summaryCurrencyId} />}
               loading={isLoading}
             />
             <SummaryMetricCard
               title={t('totalWithdrawal')}
               iconSrc="/images/icons/ib/zijin.svg"
-              value={<BalanceShow balance={Number(summary?.totalWithdrawal ?? 0)} currencyId={840} />}
+              value={<BalanceShow balance={Number(summary?.totalWithdrawal ?? 0)} currencyId={summaryCurrencyId} />}
               loading={isLoading}
             />
             <SummaryMetricCard

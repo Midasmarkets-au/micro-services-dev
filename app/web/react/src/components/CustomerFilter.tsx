@@ -14,6 +14,7 @@ import {
   Button,
   Input,
   DatePicker,
+  DateRangeSplitPicker,
   Icon,
   SimpleSelect,
 } from '@/components/ui';
@@ -71,6 +72,8 @@ export interface CustomerFilterProps {
   isLoading?: boolean;
   /** 搜索框 placeholder */
   searchPlaceholder?: string;
+  /** 日期筛选拆成开始时间、结束时间两个框（销售中心使用）。 */
+  splitDatePicker?: boolean;
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
@@ -83,6 +86,7 @@ export const CustomerFilter = forwardRef<CustomerFilterRef, CustomerFilterProps>
       sortOptions = [],
       showActiveFilter = false,
       showDatePicker = false,
+      splitDatePicker = false,
       defaultValues,
       onSearch,
       onReset,
@@ -222,17 +226,28 @@ export const CustomerFilter = forwardRef<CustomerFilterRef, CustomerFilterProps>
         {/* 日期（client tab） */}
         {showDatePicker && (
           <div className="shrink-0">
-            <DatePicker
-              mode="range"
-              size="sm"
-              value={dateRange}
-              onChange={(val) => {
-                const dr = val as DateRange | undefined;
-                setDateRange(dr);
-                onSearchRef.current(buildParams({ dateRange: dr }));
-              }}
-              className="w-auto"
-            />
+            {splitDatePicker ? (
+              <DateRangeSplitPicker
+                size="sm"
+                value={dateRange}
+                onChange={(dr) => {
+                  setDateRange(dr);
+                  onSearchRef.current(buildParams({ dateRange: dr }));
+                }}
+              />
+            ) : (
+              <DatePicker
+                mode="range"
+                size="sm"
+                value={dateRange}
+                onChange={(val) => {
+                  const dr = val as DateRange | undefined;
+                  setDateRange(dr);
+                  onSearchRef.current(buildParams({ dateRange: dr }));
+                }}
+                className="w-auto"
+              />
+            )}
           </div>
         )}
 

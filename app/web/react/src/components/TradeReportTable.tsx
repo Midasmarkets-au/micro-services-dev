@@ -68,6 +68,8 @@ export interface TradeReportTableProps {
   showAccountNumber?: boolean;
   /** 变化时自动重新获取第一页数据（如 accountUid） */
   autoFetchKey?: unknown;
+  /** 日期筛选拆成开始时间、结束时间两个框（销售中心使用）。 */
+  splitDatePicker?: boolean;
 }
 
 // ====================================================================
@@ -102,6 +104,7 @@ export function TradeReportTable({
   pageSize = 25,
   showAccountNumber = false,
   autoFetchKey,
+  splitDatePicker = false,
 }: TradeReportTableProps) {
   const t = useTranslations('accounts');
   const tType = useTranslations();
@@ -397,6 +400,7 @@ export function TradeReportTable({
     <>
       <TradeFilter
         type="trade"
+        splitDatePicker={splitDatePicker}
         filterOptions={filterOptions}
         defaultParam={activeDefaultParam}
         onSearch={handleSearch}

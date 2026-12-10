@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { rebateCategoryZh } from '@/lib/rebateCategoryLabel';
 import {
   Dialog,
   DialogContent,
@@ -32,6 +33,12 @@ import type {
   IBAccountLevelSetting,
 } from '@/types/ib';
 import { AgentRebateTable, ClientPCForm } from '../../../ib/iblink/AddLinkDialog';
+import {
+  GOLD_SHOP_LINK_LANGUAGE,
+  filterGoldShopCategories,
+  loadGoldShopSetting,
+  useGoldShopSetting,
+} from '../goldShop';
 
 interface SalesIBRuleDetail {
   isRoot: boolean;
@@ -73,6 +80,10 @@ export function AddIbLinkBySalesDialog({
   const executeRef = useRef(execute);
   executeRef.current = execute;
   const salesAccount = useSalesStore((s) => s.salesAccount);
+  // 金店销售：只能建代理链接，语言固定中文。
+  const isGoldShop = Boolean(useGoldShopSetting(salesAccount?.uid)?.isGoldShop);
+  const locale = useLocale();
+  const goldShopCategoryLabel = useCallback((raw: string) => rebateCategoryZh(raw, locale), [locale]);
 
   const [name, setName] = useState('');
   const [language, setLanguage] = useState('en-us');
@@ -118,11 +129,19 @@ export function AddIbLinkBySalesDialog({
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (isOpen && isGoldShop) {
+      setServiceType(300);
+      setLanguage(GOLD_SHOP_LINK_LANGUAGE);
+    }
+  }, [isOpen, isGoldShop]);
+
   const initData = useCallback(async () => {
     if (initDone || initLoading || !salesAccount || !ibUid) return;
     setInitLoading(true);
     try {
-      const [ruleRes, catRes] = await Promise.all([
+      const [goldShopSetting, ruleRes, catRes] = await Promise.all([
+        loadGoldShopSetting(salesAccount.uid),
         executeRef.current(getSalesIBRebateRuleDetail, salesAccount.uid, ibUid),
         executeRef.current(getIBProductCategory),
       ]);
@@ -132,7 +151,9 @@ export function AddIbLinkBySalesDialog({
       const rule = ruleRes.data as unknown as SalesIBRuleDetail;
       setRuleDetail(rule);
 
-      if (catRes.success && catRes.data) setProductCategory(catRes.data);
+      if (catRes.success && catRes.data) {
+        setProductCategory(filterGoldShopCategories(catRes.data, goldShopSetting));
+      }
 
       const [defaultRes, configRes] = await Promise.all([
         executeRef.current(getSalesAccountDefaultLevel, salesAccount.uid, rule.agentAccountUid),
@@ -238,13 +259,15 @@ export function AddIbLinkBySalesDialog({
     try {
       const allowAccountRequest: Record<string, unknown>[] = [];
       const agentAccountUid = ruleDetail.agentAccountUid;
+      const effectiveServiceType = isGoldShop ? 300 : serviceType;
+      const effectiveLanguage = isGoldShop ? GOLD_SHOP_LINK_LANGUAGE : language;
 
-      if (serviceType === 300) {
+      if (effectiveServiceType === 300) {
         for (const acc of selectedAccounts) {
           const collector = formCollectors.current[acc.accountType];
           if (collector) allowAccountRequest.push(collector());
         }
-      } else if (serviceType === 400) {
+      } else if (effectiveServiceType === 400) {
         if (ruleDetail.isRoot) {
           for (const acc of selectedAccounts) {
             const collector = pcFormCollectors.current[acc.accountType];
@@ -269,14 +292,14 @@ export function AddIbLinkBySalesDialog({
       }
 
       let result;
-      if (serviceType === 300) {
+      if (effectiveServiceType === 300) {
         result = await executeRef.current(
           createSalesIBAgentLink,
           salesAccount.uid,
           agentAccountUid,
           {
             name,
-            language,
+            language: effectiveLanguage,
             schema: allowAccountRequest,
             isAutoCreatePaymentMethod: isAutoCreate ? 1 : 0,
           }
@@ -390,6 +413,7 @@ export function AddIbLinkBySalesDialog({
                     onChange={setLanguage}
                     placeholder={t('addLink.chooseLanguage')}
                     triggerSize="sm"
+                    disabled={isGoldShop}
                   />
                   {errors.language && (
                     <p className="mt-1 text-xs text-primary">{errors.language}</p>
@@ -422,6 +446,7 @@ export function AddIbLinkBySalesDialog({
                     </span>
                     {t('addLink.ib')}
                   </label>
+                  {!isGoldShop && (
                   <label
                     className="flex items-center gap-2 text-sm text-text-primary cursor-pointer"
                     onClick={() => {
@@ -440,6 +465,7 @@ export function AddIbLinkBySalesDialog({
                     </span>
                     {t('addLink.client')}
                   </label>
+                  )}
                 </div>
                 {errors.serviceType && (
                   <p className="mt-1 text-xs text-primary">{errors.serviceType}</p>
@@ -551,6 +577,7 @@ export function AddIbLinkBySalesDialog({
                           key={acc.accountType}
                           account={acc}
                           productCategory={productCategory}
+                          categoryLabel={isGoldShop ? goldShopCategoryLabel : undefined}
                           defaultLevelSetting={defaultLevelSetting}
                           isRoot={ruleDetail?.isRoot ?? false}
                           configLevelSetting={configLevelSetting}
@@ -565,19 +592,21 @@ export function AddIbLinkBySalesDialog({
                 </div>
               )}
 
-              {/* 自动创建账户 */}
-              <div>
-                <label className="mb-2 block text-sm text-text-secondary">
-                  <span className="text-primary">*</span>{' '}
-                  {t('addLink.enableAutoCreateAccount')}
-                </label>
-                <div className="flex items-center gap-3">
-                  <Switch checked={isAutoCreate} onChange={setIsAutoCreate} />
-                  <span className="text-sm text-text-primary">
-                    {isAutoCreate ? t('addLink.yes') : t('addLink.no')}
-                  </span>
+              {/* 自动创建账户（金店销售不提供，固定不自动创建） */}
+              {!isGoldShop && (
+                <div>
+                  <label className="mb-2 block text-sm text-text-secondary">
+                    <span className="text-primary">*</span>{' '}
+                    {t('addLink.enableAutoCreateAccount')}
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <Switch checked={isAutoCreate} onChange={setIsAutoCreate} />
+                    <span className="text-sm text-text-primary">
+                      {isAutoCreate ? t('addLink.yes') : t('addLink.no')}
+                    </span>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>

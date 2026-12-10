@@ -2185,7 +2185,10 @@
       "walletDetailRefund": "返金",
       "walletDetailRebate": "リベート",
       "walletDetailRewards": "プロモーション報酬",
-      "walletDetailAdjust": "調整"
+      "walletDetailAdjust": "調整",
+      "totalRebate": "Total Rebate",
+      "receivedRebate": "Personal Rebate",
+      "walletBalance": "Wallet Balance"
     },
     "noSalesAccount": "セールスアカウントが見つかりません。カスタマーサービスにお問い合わせください。",
     "selectAccount": "口座を選択",
@@ -2715,7 +2718,9 @@
       "buy": "買い",
       "sell": "売り",
       "subTotal": "小計",
-      "total": "合計"
+      "total": "合計",
+      "grams": "g",
+      "lotUnit": "lots"
     },
     "transaction": {
       "title": "送金",

@@ -2185,7 +2185,10 @@
       "walletDetailRefund": "Pengembalian",
       "walletDetailRebate": "Rabat",
       "walletDetailRewards": "Hadiah Referral",
-      "walletDetailAdjust": "Penyesuaian"
+      "walletDetailAdjust": "Penyesuaian",
+      "totalRebate": "Total Rebate",
+      "receivedRebate": "Personal Rebate",
+      "walletBalance": "Wallet Balance"
     },
     "noSalesAccount": "Tidak ada akun Sales ditemukan. Silakan hubungi dukungan.",
     "selectAccount": "Pilih Akun",
@@ -2738,7 +2741,9 @@
       "buy": "Beli",
       "sell": "Jual",
       "subTotal": "Subtotal",
-      "total": "Total"
+      "total": "Total",
+      "grams": "g",
+      "lotUnit": "lots"
     },
     "transaction": {
       "title": "Transaksi",

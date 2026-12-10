@@ -2183,7 +2183,10 @@
       "walletDetailRefund": "Reembolso",
       "walletDetailRebate": "Reembolso",
       "walletDetailRewards": "Recompensa de red",
-      "walletDetailAdjust": "Ajuste"
+      "walletDetailAdjust": "Ajuste",
+      "totalRebate": "Total Rebate",
+      "receivedRebate": "Personal Rebate",
+      "walletBalance": "Wallet Balance"
     },
     "noSalesAccount": "No se encontró cuenta de ventas, por favor contacte al servicio al cliente.",
     "selectAccount": "Seleccionar cuenta",
@@ -2713,7 +2716,9 @@
       "buy": "Compra",
       "sell": "Venta",
       "subTotal": "Subtotal",
-      "total": "Total"
+      "total": "Total",
+      "grams": "g",
+      "lotUnit": "lots"
     },
     "transaction": {
       "title": "Transferencia",

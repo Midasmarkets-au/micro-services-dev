@@ -2185,7 +2185,10 @@
       "walletDetailRefund": "Bayaran balik",
       "walletDetailRebate": "Rebat",
       "walletDetailRewards": "Ganjaran promosi",
-      "walletDetailAdjust": "Pelarasan"
+      "walletDetailAdjust": "Pelarasan",
+      "totalRebate": "Total Rebate",
+      "receivedRebate": "Personal Rebate",
+      "walletBalance": "Wallet Balance"
     },
     "noSalesAccount": "Akaun jualan tidak dijumpai. Sila hubungi perkhidmatan pelanggan.",
     "selectAccount": "Pilih akaun",
@@ -2715,7 +2718,9 @@
       "buy": "Beli",
       "sell": "Jual",
       "subTotal": "Subtotal",
-      "total": "Jumlah"
+      "total": "Jumlah",
+      "grams": "g",
+      "lotUnit": "lots"
     },
     "transaction": {
       "title": "Pindahan",

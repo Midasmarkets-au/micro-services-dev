@@ -313,6 +313,8 @@ export interface SalesDepositListResponse {
     size: number;
     total?: number;
     totalAmount?: number;
+    /** totalAmount 的折算币种；未返回时为 USD */
+    totalCurrencyId?: number;
   };
 }
 
@@ -345,6 +347,8 @@ export interface SalesWithdrawalListResponse {
     size: number;
     total?: number;
     totalAmount?: number;
+    /** totalAmount 的折算币种；未返回时为 USD */
+    totalCurrencyId?: number;
   };
 }
 
@@ -455,6 +459,7 @@ export interface SalesStatistics {
     totalDeposit?: number;
     totalWithdrawal?: number;
     totalLots?: number;
+    currencyId?: number;
   };
   timeSeriesData?: Array<{
     date: string;
@@ -525,6 +530,47 @@ export interface SalesChildStat {
   totalWithdrawalAmountUsd?: number;
   totalAccountTransferOutAmountUsd?: number;
   walletDetails?: WalletDetailsStat;
+}
+
+/**
+ * 销售中心「查看交易统计」汇总（account/{uid}/summary-stat）。金额为 currencyId -> 数值，已除以 10000。
+ * 客户只有入金、出金、转账；代理另有分支返佣、本人返佣和钱包余额。
+ */
+export interface SalesAccountSummaryStat {
+  uid: number;
+  role: number;
+  depositAmounts: Record<string, number>;
+  withdrawalAmounts: Record<string, number>;
+  walletTransferInAmounts: Record<string, number>;
+  accountTransferInAmounts: Record<string, number>;
+  accountTransferOutAmounts: Record<string, number>;
+  rebateAmounts: Record<string, number>;
+  receivedRebateAmounts: Record<string, number>;
+  walletBalances: Record<string, number>;
+}
+
+// ============================================
+// 金店销售
+// ============================================
+
+export interface GoldShopProduct {
+  name: string;
+  label: string;
+  metal: string;
+  contractSize: number;
+  digits?: number;
+  volumeMinLots?: number;
+  volumeMaxLots?: number;
+  volumeStepLots?: number;
+  minGrams?: number;
+  stepGrams?: number;
+}
+
+export interface GoldShopSalesSetting {
+  isGoldShop: boolean;
+  products: GoldShopProduct[];
+  /** 配置品种所属的返佣分类；null 表示查询失败，不过滤 */
+  allowedCategoryIds: number[] | null;
 }
 
 // ============================================

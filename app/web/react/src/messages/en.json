@@ -2190,7 +2190,10 @@
       "walletDetailRefund": "Refund",
       "walletDetailRebate": "Rebate",
       "walletDetailRewards": "Promotion Reward",
-      "walletDetailAdjust": "Adjustment"
+      "walletDetailAdjust": "Adjustment",
+      "totalRebate": "Total Rebate",
+      "receivedRebate": "Personal Rebate",
+      "walletBalance": "Wallet Balance"
     },
     "noSalesAccount": "No Sales account found. Please contact support.",
     "selectAccount": "Select Account",
@@ -2743,7 +2746,9 @@
       "buy": "Buy",
       "sell": "Sell",
       "subTotal": "Sub Total",
-      "total": "Total"
+      "total": "Total",
+      "grams": "g",
+      "lotUnit": "lots"
     },
     "transaction": {
       "title": "Transaction",

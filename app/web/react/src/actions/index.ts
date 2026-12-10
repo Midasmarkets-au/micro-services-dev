@@ -237,6 +237,8 @@ export {
   addSalesLeadComment,
   getSalesStatistics,
   getSalesChildStat,
+  getSalesAccountSummaryStat,
+  getSalesGoldShopSetting,
   getSalesIbStat,
   getSalesRebateStatBySymbol,
   getSalesIbRebateStatBySymbol,

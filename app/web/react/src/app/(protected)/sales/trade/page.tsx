@@ -31,6 +31,7 @@ export default function SalesTradePage() {
   return (
     <div className="flex flex-1 min-w-0 flex-col gap-5 rounded bg-surface p-5">
       <TradeReportTable
+        splitDatePicker
         fetchData={fetchData}
         filterOptions={['isClosed', 'service', 'product', 'account', 'datePicker', 'allHistory']}
         showAccountNumber={true}

@@ -2185,7 +2185,10 @@
       "walletDetailRefund": "Hoàn tiền",
       "walletDetailRebate": "Hoàn phí",
       "walletDetailRewards": "Thưởng khuyến mãi",
-      "walletDetailAdjust": "Điều chỉnh"
+      "walletDetailAdjust": "Điều chỉnh",
+      "totalRebate": "Total Rebate",
+      "receivedRebate": "Personal Rebate",
+      "walletBalance": "Wallet Balance"
     },
     "noSalesAccount": "Không tìm thấy tài khoản bán hàng, vui lòng liên hệ dịch vụ khách hàng",
     "selectAccount": "Chọn tài khoản",
@@ -2715,7 +2718,9 @@
       "buy": "Mua",
       "sell": "Bán",
       "subTotal": "Tổng phụ",
-      "total": "Tổng cộng"
+      "total": "Tổng cộng",
+      "grams": "g",
+      "lotUnit": "lots"
     },
     "transaction": {
       "title": "Chuyển tiền",
