@@ -12,6 +12,7 @@ import { fetchAction } from '@/lib/api/browser-client';
 import { useSalesStore } from '@/stores/salesStore';
 import { BalanceShow, Button, CurrencyCodeMap, DatePicker, formatDateForApi, Input, SimpleSelect } from '@/components/ui';
 import type { SalesStatistics, SalesHierarchyNode } from '@/types/sales';
+import { GOLD_SHOP_CURRENCY_ID, loadGoldShopSetting } from '../_components/goldShop';
 
 const ApexChart = dynamic<ApexChartProps>(
   () => import('react-apexcharts').then((mod) => mod.default as unknown as ComponentType<ApexChartProps>),
@@ -219,7 +220,7 @@ export default function SalesStatisticsPage() {
   const { execute } = useServerAction({ showErrorToast: true });
   const salesAccount = useSalesStore((s) => s.salesAccount);
   const isSalesInitialized = useSalesStore((s) => s.isInitialized);
-  const didLoadRef = useRef(false);
+  const loadedSalesUidRef = useRef<number | null>(null);
 
   const [statistics, setStatistics] = useState<SalesStatistics | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -241,16 +242,25 @@ export default function SalesStatisticsPage() {
 
   const loadStatistics = useCallback(
     async (nextCriteria: SearchCriteria) => {
+      if (!salesAccount) return;
       setIsLoading(true);
       try {
-        // 非美元销售账户（如金店人民币）按账户币种汇总；不传时后端按 USD 换汇，缺汇率的币种会被算成 0。
-        const accountCurrencyId = salesAccount?.currencyId;
+        // 金店销售按人民币汇总，其他非美元销售按账户币种；不传时后端按 USD 换汇，缺汇率的币种会被算成 0。
+        const goldShop = await loadGoldShopSetting(salesAccount.uid);
+        const accountCurrencyId = salesAccount.currencyId;
+        const currencyId = goldShop.isGoldShop
+          ? GOLD_SHOP_CURRENCY_ID
+          : accountCurrencyId && accountCurrencyId !== 840
+            ? accountCurrencyId
+            : undefined;
+        // 后端不传 salesUid 时取登录用户的第一个销售账户，多销售账户时会和当前选中的对不上。
         const params = {
+          salesUid: salesAccount.uid,
           userType: nextCriteria.userType,
           timeRange: nextCriteria.timeRange,
           from: nextCriteria.from || undefined,
           to: nextCriteria.to || undefined,
-          currencyId: accountCurrencyId && accountCurrencyId !== 840 ? accountCurrencyId : undefined,
+          currencyId,
         };
         const result = await execute(async () => fetchAction<SalesStatistics>('getSalesStatistics', params));
         if (result.success && result.data) {
@@ -260,14 +270,14 @@ export default function SalesStatisticsPage() {
         setIsLoading(false);
       }
     },
-    [execute, salesAccount?.currencyId]
+    [execute, salesAccount]
   );
 
   useEffect(() => {
     if (!isSalesInitialized || !salesAccount) return;
-    if (didLoadRef.current) return;
+    if (loadedSalesUidRef.current === salesAccount.uid) return;
     const timer = window.setTimeout(() => {
-      didLoadRef.current = true;
+      loadedSalesUidRef.current = salesAccount.uid;
       void loadStatistics(criteria);
     }, 0);
     return () => window.clearTimeout(timer);
