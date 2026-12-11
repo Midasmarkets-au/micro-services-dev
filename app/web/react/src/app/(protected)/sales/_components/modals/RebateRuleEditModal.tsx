@@ -883,7 +883,7 @@ export function RebateRuleEditModal({
     return (
       <div key={at} className="mb-6">
         <div className="mb-3 flex items-center gap-2">
-          <div className="h-4 w-[3px] bg-[#800020]" />
+          <div className="h-4 w-[3px] bg-primary" />
           <span className="text-base font-medium">
             {tType.has(`account.${at}`)
               ? tType(`account.${at}`)
@@ -895,13 +895,13 @@ export function RebateRuleEditModal({
           <table className="w-full min-w-[600px] border-collapse text-center text-sm">
             <thead>
               <tr>
-                <td className="whitespace-nowrap bg-[#f8f9fa] px-3 py-3 font-semibold">
+                <td className="whitespace-nowrap bg-surface-secondary px-3 py-3 font-semibold">
                   {t('rebateEdit.category')}
                 </td>
-                <td className="whitespace-nowrap bg-[#f8f9fa] px-3 py-3 font-semibold">
+                <td className="whitespace-nowrap bg-surface-secondary px-3 py-3 font-semibold">
                   {t('rebateEdit.totalRebate')}
                 </td>
-                <td className="whitespace-nowrap bg-[#f8f9fa] px-3 py-3 font-semibold">
+                <td className="whitespace-nowrap bg-surface-secondary px-3 py-3 font-semibold">
                   <div className="flex flex-col items-center">
                     <span>{t('rebateEdit.personalRebate')}</span>
                     <span className="mt-1">
@@ -922,7 +922,7 @@ export function RebateRuleEditModal({
                     </span>
                   </div>
                 </td>
-                <td className="whitespace-nowrap bg-[#f8f9fa] px-3 py-3 font-semibold">
+                <td className="whitespace-nowrap bg-surface-secondary px-3 py-3 font-semibold">
                   {t('rebateEdit.remainRebate')}
                 </td>
 
@@ -969,12 +969,12 @@ export function RebateRuleEditModal({
                           </div>
                           {pcSel?.pcDropdown && (
                             <div
-                              className="absolute right-2 z-50 mt-1 overflow-hidden rounded-lg bg-white text-black shadow-lg"
+                              className="absolute right-2 z-50 mt-1 overflow-hidden rounded-lg border border-border bg-surface text-text-primary shadow-dropdown"
                               style={{ width: 172 }}
                             >
                               {setting.allowPips.length > 0 && (
                                 <div
-                                  className="flex h-10 cursor-pointer items-center justify-center border border-[#f5f7fa] hover:bg-[#f5f7fa]"
+                                  className="flex h-10 cursor-pointer items-center justify-center border border-border hover:bg-surface-secondary"
                                   onClick={() => selectPC(at, 'pips')}
                                 >
                                   {t('rebateEdit.pips')}
@@ -982,7 +982,7 @@ export function RebateRuleEditModal({
                               )}
                               {setting.allowCommissions.length > 0 && (
                                 <div
-                                  className="flex h-10 cursor-pointer items-center justify-center border border-[#f5f7fa] hover:bg-[#f5f7fa]"
+                                  className="flex h-10 cursor-pointer items-center justify-center border border-border hover:bg-surface-secondary"
                                   onClick={() =>
                                     selectPC(at, 'commission')
                                   }
@@ -1017,7 +1017,7 @@ export function RebateRuleEditModal({
                           </div>
                           {pcSel?.optionDropdown && (
                             <div
-                              className="absolute right-2 z-50 mt-1 overflow-hidden rounded-lg bg-white text-black shadow-lg"
+                              className="absolute right-2 z-50 mt-1 overflow-hidden rounded-lg border border-border bg-surface text-text-primary shadow-dropdown"
                               style={{ width: 172 }}
                             >
                               {pcSel.selectedPC === 'pips'
@@ -1025,7 +1025,7 @@ export function RebateRuleEditModal({
                                     (p: number) => (
                                       <div
                                         key={p}
-                                        className="flex h-10 cursor-pointer items-center justify-center border border-[#f5f7fa] hover:bg-[#f5f7fa]"
+                                        className="flex h-10 cursor-pointer items-center justify-center border border-border hover:bg-surface-secondary"
                                         onClick={() =>
                                           selectVal(at, p)
                                         }
@@ -1040,7 +1040,7 @@ export function RebateRuleEditModal({
                                     (c: number) => (
                                       <div
                                         key={c}
-                                        className="flex h-10 cursor-pointer items-center justify-center border border-[#f5f7fa] hover:bg-[#f5f7fa]"
+                                        className="flex h-10 cursor-pointer items-center justify-center border border-border hover:bg-surface-secondary"
                                         onClick={() =>
                                           selectVal(at, c)
                                         }
@@ -1064,7 +1064,7 @@ export function RebateRuleEditModal({
                 )}
 
                 {showPercentageColumn && (
-                  <td className="whitespace-nowrap bg-[#f8f9fa] px-3 py-3 font-semibold">
+                  <td className="whitespace-nowrap bg-surface-secondary px-3 py-3 font-semibold">
                     {t('rebateEdit.addRate')} {t('rebateEdit.percentage')}
                   </td>
                 )}
@@ -1084,7 +1084,7 @@ export function RebateRuleEditModal({
                 return (
                   <tr
                     key={row.cid}
-                    className="border-b border-dashed border-[#e4e6ef]"
+                    className="border-b border-dashed border-border"
                   >
                     <td className="px-3 py-3">
                       {(goldShop?.isGoldShop ? rebateCategoryZh(row.name, locale) : undefined) ?? row.name}
@@ -1119,7 +1119,7 @@ export function RebateRuleEditModal({
                     )}
                     {showPercentageColumn && idx === 0 && (
                       <td
-                        className="border-l border-[#f5f5f5] px-3 py-3"
+                        className="border-l border-border px-3 py-3"
                         rowSpan={rows.length}
                       >
                         <div className="flex items-center justify-center gap-1 p-2">
@@ -1207,7 +1207,7 @@ export function RebateRuleEditModal({
           </div>
         ) : (
           <div className="max-h-[70vh] overflow-auto">
-            <div className="mb-5 rounded-lg bg-[#ffecec] px-4 py-3 text-sm text-[#9f005b]">
+            <div className="mb-5 rounded-lg bg-primary-light px-4 py-3 text-sm text-primary">
               <div>
                 <span>{t('rebateEdit.existRule')}: </span>
                 <span className="mr-3">

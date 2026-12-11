@@ -327,8 +327,8 @@ export function AccountRebateRelationModal({
                         onClick={() => setSelectedAccountType(accountType)}
                         className={`mr-4 w-[100px] cursor-pointer rounded-[5px] border px-[15px] py-[10px] text-center text-sm transition-colors ${
                           selectedAccountType === accountType
-                            ? 'border-[#000f32] bg-[#000f32] text-white'
-                            : 'border-[#eeeeee] hover:border-[#000f32] hover:bg-[#000f32] hover:text-white'
+                            ? 'border-[var(--color-btn-dark)] bg-[var(--color-btn-dark)] text-white'
+                            : 'border-border hover:border-[var(--color-btn-dark)] hover:bg-[var(--color-btn-dark)] hover:text-white'
                         }`}
                       >
                         {t(`type.account.${accountType}` as any)}
@@ -340,9 +340,9 @@ export function AccountRebateRelationModal({
 
               {/* 数据表格 */}
               <table className="w-full table-auto border-collapse align-middle">
-                <tbody className="text-sm font-semibold text-gray-600">
+                <tbody className="text-sm font-semibold text-text-table">
                   {/* 第一行：账户所有者信息 */}
-                  <tr className="border-b border-[#eeeeee] text-center">
+                  <tr className="border-b border-border text-center">
                     <td />
                     {relationList.map(({ uid }) => (
                       <td key={uid} className="relative px-3 py-3">
@@ -355,7 +355,7 @@ export function AccountRebateRelationModal({
                           : {accountInfo[uid]?.nativeName}
                         </div>
 
-                        <span className="inline-block rounded-[5px] bg-gray-100 px-2 py-0.5 text-xs font-normal">
+                        <span className="inline-block rounded-[5px] bg-surface-secondary px-2 py-0.5 text-xs font-normal text-text-secondary">
                           {uid}
                         </span>
 
@@ -370,9 +370,9 @@ export function AccountRebateRelationModal({
                                 key={`type_${index}`}
                                 className={`me-1 inline-block rounded-lg px-2 py-0.5 text-[10px] font-bold ${
                                   [
-                                    'bg-[rgba(88,168,255,0.1)] text-[#4196f0]',
-                                    'bg-[rgba(255,164,0,0.15)] text-[#ffa400]',
-                                    'bg-[rgba(123,97,255,0.1)] text-[#7b61ff]',
+                                    'bg-[rgba(88,168,255,0.1)] text-[#4196f0] dark:bg-[rgba(88,168,255,0.2)] dark:text-[#6cb4ff]',
+                                    'bg-[rgba(255,164,0,0.15)] text-[#ffa400] dark:bg-[rgba(255,164,0,0.22)] dark:text-[#ffbb4d]',
+                                    'bg-[rgba(123,97,255,0.1)] text-[#7b61ff] dark:bg-[rgba(123,97,255,0.2)] dark:text-[#a593ff]',
                                   ][index % 3]
                                 }`}
                               >
@@ -389,7 +389,7 @@ export function AccountRebateRelationModal({
 
                   {/* 第二行：Pips 和 Commission（金店销售不展示） */}
                   {!isGoldShop && (
-                  <tr className="border-b border-[#eeeeee] text-center">
+                  <tr className="border-b border-border text-center">
                     <td />
                     {relationList.map(({ uid }) => (
                       <td key={uid} className="px-3 py-3">
@@ -408,7 +408,7 @@ export function AccountRebateRelationModal({
                                     (item: any, index: number) => (
                                       <div
                                         key={index}
-                                        className="me-2 flex h-[22px] w-[22px] items-center justify-center rounded-[5px] bg-white text-xs shadow-[0_1px_4px_rgba(0,0,0,0.16)]"
+                                        className="me-2 flex h-[22px] w-[22px] items-center justify-center rounded-[5px] bg-surface-secondary text-xs shadow-[0_1px_4px_rgba(0,0,0,0.16)]"
                                       >
                                         {item}
                                       </div>
@@ -429,7 +429,7 @@ export function AccountRebateRelationModal({
                                     (item: any, index: number) => (
                                       <div
                                         key={index}
-                                        className="me-2 flex h-[22px] w-[22px] items-center justify-center rounded-[5px] bg-white text-xs shadow-[0_1px_4px_rgba(0,0,0,0.16)]"
+                                        className="me-2 flex h-[22px] w-[22px] items-center justify-center rounded-[5px] bg-surface-secondary text-xs shadow-[0_1px_4px_rgba(0,0,0,0.16)]"
                                       >
                                         {item}
                                       </div>
@@ -467,7 +467,7 @@ export function AccountRebateRelationModal({
 
                   {/* 第三行："我拿多少" 百分比（只分加点/加佣收入，金店销售不展示） */}
                   {!isGoldShop && (
-                  <tr className="border-b border-[#eeeeee] text-center">
+                  <tr className="border-b border-border text-center">
                     <td />
                     {relationList.map(({ uid, belowAcc }) => (
                       <td key={uid} className="px-3 py-3">
@@ -478,7 +478,7 @@ export function AccountRebateRelationModal({
                         ] ? (
                           <div className="flex flex-col items-center justify-center">
                             <div>{t('rebateRelation.howMuchTake')}</div>
-                            <div className="mt-[5px] w-[80px] rounded-[10px] bg-white shadow-[0_1px_4px_rgba(0,0,0,0.16)]">
+                            <div className="mt-[5px] w-[80px] rounded-[10px] bg-surface-secondary shadow-[0_1px_4px_rgba(0,0,0,0.16)]">
                               {
                                 rebateInfo[belowAcc].schema[
                                   selectedAccountType
@@ -497,7 +497,7 @@ export function AccountRebateRelationModal({
                   {productCategory.map((category) => (
                     <tr
                       key={category.key ?? category.id}
-                      className="border-b border-[#eeeeee] text-center"
+                      className="border-b border-border text-center"
                     >
                       <td className="px-3 py-3 text-left">
                         {isGoldShop
@@ -523,7 +523,7 @@ export function AccountRebateRelationModal({
                           return (
                             <td key={uid} className="px-3 py-3">
                               <input
-                                className="w-[100px] rounded border border-gray-300 bg-gray-50 px-2 py-1 text-center text-sm"
+                                className="w-[100px] rounded border border-border bg-input-bg px-2 py-1 text-center text-sm text-text-primary"
                                 value={val ?? ''}
                                 disabled
                                 readOnly
@@ -547,7 +547,7 @@ export function AccountRebateRelationModal({
                           return (
                             <td key={uid} className="px-3 py-3">
                               <input
-                                className="w-[100px] rounded border border-gray-300 bg-gray-50 px-2 py-1 text-center text-sm"
+                                className="w-[100px] rounded border border-border bg-input-bg px-2 py-1 text-center text-sm text-text-primary"
                                 value={val ?? ''}
                                 disabled
                                 readOnly
