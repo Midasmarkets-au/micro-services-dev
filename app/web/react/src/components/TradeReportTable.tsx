@@ -70,6 +70,8 @@ export interface TradeReportTableProps {
   autoFetchKey?: unknown;
   /** 日期筛选拆成开始时间、结束时间两个框（销售中心使用）。 */
   splitDatePicker?: boolean;
+  /** 金店销售：按北京自然日换算查询时间（透传给 TradeFilter）。默认 false。 */
+  beijingTime?: boolean;
 }
 
 // ====================================================================
@@ -105,6 +107,7 @@ export function TradeReportTable({
   showAccountNumber = false,
   autoFetchKey,
   splitDatePicker = false,
+  beijingTime = false,
 }: TradeReportTableProps) {
   const t = useTranslations('accounts');
   const tType = useTranslations();
@@ -400,6 +403,7 @@ export function TradeReportTable({
     <>
       <TradeFilter
         type="trade"
+        beijingTime={beijingTime}
         splitDatePicker={splitDatePicker}
         filterOptions={filterOptions}
         defaultParam={activeDefaultParam}

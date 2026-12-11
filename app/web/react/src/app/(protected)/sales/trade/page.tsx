@@ -5,9 +5,11 @@ import { useServerAction } from '@/hooks/useServerAction';
 import { getSalesTradeReports } from '@/actions';
 import { useSalesStore } from '@/stores/salesStore';
 import { TradeReportTable } from '@/components/TradeReportTable';
+import { useGoldShopSetting } from '../_components/goldShop';
 export default function SalesTradePage() {
   const { execute } = useServerAction({ showErrorToast: true });
   const salesAccount = useSalesStore((s) => s.salesAccount);
+  const isGoldShop = Boolean(useGoldShopSetting(salesAccount?.uid)?.isGoldShop);
 
   const defaultParam = {
     isClosed: true,
@@ -32,6 +34,7 @@ export default function SalesTradePage() {
     <div className="flex flex-1 min-w-0 flex-col gap-5 rounded bg-surface p-5">
       <TradeReportTable
         splitDatePicker
+        beijingTime={isGoldShop}
         fetchData={fetchData}
         filterOptions={['isClosed', 'service', 'product', 'account', 'datePicker', 'allHistory']}
         showAccountNumber={true}

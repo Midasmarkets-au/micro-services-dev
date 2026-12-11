@@ -29,6 +29,7 @@ import {
 } from '@/components/ui';
 import type { DateRange } from '@/components/ui';
 import { convertTradeTime } from '@/lib/utils';
+import { buildBeijingTimeCriteria, type TimeBasis } from '@/lib/trading/beijingTradeTime';
 
 const SERVICE_OPTIONS = [
   { label: 'MT5', value: String(ServiceTypes.MetaTrader5) },
@@ -219,6 +220,13 @@ export interface TradeFilterProps {
   orderOptions?: SelectOption[];
   /** 日期筛选拆成开始时间、结束时间两个框（销售中心使用）。 */
   splitDatePicker?: boolean;
+  /** 金店销售：按北京自然日换算查询时间（对齐 CNH），trade 走 mt5 基准、其余走 utc。默认 false。 */
+  beijingTime?: boolean;
+}
+
+/** 金店销售北京时区换算时，各筛选类型对应的 CRM 时间列基准。 */
+function basisOfType(type: TradeFilterType): TimeBasis {
+  return type === 'trade' ? 'mt5' : 'utc';
 }
 
 // ====================================================================
@@ -283,6 +291,7 @@ export const TradeFilter = forwardRef<TradeFilterRef, TradeFilterProps>(function
     walletTransactionStatusOptions,
     orderOptions,
     splitDatePicker = false,
+    beijingTime = false,
   },
   ref,
 ) {
@@ -518,7 +527,9 @@ export const TradeFilter = forwardRef<TradeFilterRef, TradeFilterProps>(function
           toStr = formatDateStr(effectiveDateRange.to);
         }
 
-        const timeCriteria = buildTimeCriteria(fromStr, toStr);
+        const timeCriteria = beijingTime
+          ? buildBeijingTimeCriteria(fromStr, toStr, basisOfType(type))
+          : buildTimeCriteria(fromStr, toStr);
         if (timeCriteria.from) params.from = timeCriteria.from;
         if (timeCriteria.to) params.to = timeCriteria.to;
         if (fromStr && toStr) params.period = `${fromStr},${toStr}`;
@@ -526,7 +537,7 @@ export const TradeFilter = forwardRef<TradeFilterRef, TradeFilterProps>(function
 
       return clearSumUpFields({ ...params, ...(fixedParams || {}) });
     },
-    [resolvedStatus, isClosed, serviceId, symbol, accountNumber, pageSize, dateRange, resolveStateIds, visibleFields, fixedParams, transactionType, transactionStatus, walletTxType, walletTxStatus, order, accountUid, target],
+    [resolvedStatus, isClosed, serviceId, symbol, accountNumber, pageSize, dateRange, resolveStateIds, visibleFields, fixedParams, transactionType, transactionStatus, walletTxType, walletTxStatus, order, accountUid, target, beijingTime, type],
   );
 
   // ---- 触发搜索的统一入口 ----
@@ -722,7 +733,9 @@ export const TradeFilter = forwardRef<TradeFilterRef, TradeFilterProps>(function
     if (visibleFields.has('isClosed')) params.isClosed = true;
     if (visibleFields.has('service') && serviceId) params.serviceId = Number(serviceId);
 
-    const timeCriteria = buildTimeCriteria('2025-10-01', null);
+    const timeCriteria = beijingTime
+      ? buildBeijingTimeCriteria('2025-10-01', null, basisOfType(type))
+      : buildTimeCriteria('2025-10-01', null);
     if (timeCriteria.from) params.from = timeCriteria.from;
     if (visibleFields.has('pageSize')) params.size = pageSize;
 

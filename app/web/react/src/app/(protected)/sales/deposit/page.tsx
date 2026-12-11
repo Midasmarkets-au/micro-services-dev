@@ -19,7 +19,7 @@ import type { TagVariant } from '@/components/ui';
 import type { SalesDepositRecord, SalesDepositListResponse } from '@/types/sales';
 import { CurrencyCodeMap } from '@/components/ui';
 import { TradeFilter } from '@/components/TradeFilter';
-import { GOLD_SHOP_CURRENCY_ID, loadGoldShopSetting } from '../_components/goldShop';
+import { GOLD_SHOP_CURRENCY_ID, loadGoldShopSetting, useGoldShopSetting } from '../_components/goldShop';
 
 const DEFAULT_DEPOSIT_STATE_IDS = [350, 345];
 const TAB_FIXED_FILTER_PARAMS: Record<string, unknown> = {
@@ -56,6 +56,7 @@ export default function SalesDepositPage() {
   executeRef.current = execute;
 
   const salesAccount = useSalesStore((s) => s.salesAccount);
+  const isGoldShop = Boolean(useGoldShopSetting(salesAccount?.uid)?.isGoldShop);
 
   const [data, setData] = useState<SalesDepositRecord[]>([]);
   const [criteria, setCriteria] = useState<SalesDepositListResponse['criteria'] | null>(null);
@@ -197,6 +198,7 @@ export default function SalesDepositPage() {
     <div className="flex flex-1 min-w-0 flex-col gap-5 rounded bg-surface p-5">
       <TradeFilter
         splitDatePicker
+        beijingTime={isGoldShop}
         type="deposit"
         filterOptions={['stateIds', 'account', 'datePicker', 'pageSize', 'allHistory']}
         defaultParam={{ pageSize: 25 }}
