@@ -13,6 +13,15 @@ import {
   type RebateStatFormat,
 } from '@/components/rebate/ViewRebateStatModal';
 import { GOLD_SHOP_CURRENCY_ID, goldShopContractSize, useGoldShopSetting } from '../goldShop';
+import { buildBeijingTimeCriteria, mergeSymbolRows } from '@/lib/trading/beijingTradeTime';
+
+type RebateStatRow = {
+  symbol?: string;
+  currencyId?: number;
+  volume?: number;
+  profit?: number;
+  amounts?: Record<string, number>;
+};
 
 interface ViewRebateStatModalProps {
   open: boolean;
@@ -39,9 +48,11 @@ export function ViewRebateStatModal({ open, onOpenChange, account }: ViewRebateS
 
   const fetchChildStat = useCallback(async (uid: number, from?: string, to?: string) => {
     if (!salesAccount) return { success: false as const, data: null };
+    // 金店销售：from/to 是北京日历日（YYYY-MM-DD），汇总走 utc 列；否则直接用已换算好的值。
+    const time = isGoldShop ? buildBeijingTimeCriteria(from, to, 'utc') : { from, to };
     const params: Record<string, unknown> = { uid };
-    if (from) params.from = from;
-    if (to) params.to = to;
+    if (time.from) params.from = time.from;
+    if (time.to) params.to = time.to;
     if (isSales) {
       return execute(() =>
         fetchAction<SalesChildStat>('getSalesChildStat', salesAccount.uid, params),
@@ -50,7 +61,7 @@ export function ViewRebateStatModal({ open, onOpenChange, account }: ViewRebateS
 
     // 客户：入金 / 出金 / 转账；代理：入金 / 出金 / 总返佣 / 个人返佣 / 钱包余额
     const res = await execute(() =>
-      fetchAction<SalesAccountSummaryStat>('getSalesAccountSummaryStat', salesAccount.uid, uid, { from, to }),
+      fetchAction<SalesAccountSummaryStat>('getSalesAccountSummaryStat', salesAccount.uid, uid, { from: time.from, to: time.to }),
     );
     if (!res.success || !res.data) return { success: false as const, data: null };
     const s = res.data;
@@ -70,32 +81,55 @@ export function ViewRebateStatModal({ open, onOpenChange, account }: ViewRebateS
           accountTransferOutAmounts: s.accountTransferOutAmounts,
         };
     return { success: true as const, data };
-  }, [salesAccount, execute, isSales, isAgent]);
+  }, [salesAccount, execute, isSales, isAgent, isGoldShop]);
 
   const fetchRebateStat = useCallback(async (uid: number, from?: string, to?: string) => {
     if (!salesAccount) return { success: false as const, data: null };
-    const params: Record<string, unknown> = { uid };
-    if (from) params.from = from;
-    if (to) params.to = to;
-    params.format = 'rows';
 
-    type RebateStatRow = {
-      symbol?: string;
-      currencyId?: number;
-      volume?: number;
-      profit?: number;
-      amounts?: Record<string, number>;
-    };
-
+    // 销售 / 客户：按品种交易统计（volume + profit），走 mt5 列。
     if (useTradeStat) {
+      const time = isGoldShop ? buildBeijingTimeCriteria(from, to, 'mt5') : { from, to };
+      const params: Record<string, unknown> = { uid, format: 'rows' };
+      if (time.from) params.from = time.from;
+      if (time.to) params.to = time.to;
       return execute(() =>
         fetchAction<RebateStatRow[]>('getSalesRebateStatBySymbol', salesAccount.uid, params),
       );
     }
+
+    // IB：按品种返佣统计。金额列是 utc、交易量/盈亏是 mt5；金店销售按北京日分别查两次再合并（对齐 CNH）。
+    if (isGoldShop) {
+      const amountTime = buildBeijingTimeCriteria(from, to, 'utc');
+      const tradeTime = buildBeijingTimeCriteria(from, to, 'mt5');
+      const splitSymbols = Boolean(amountTime.from || amountTime.to);
+      const amountParams: Record<string, unknown> = { uid, format: 'rows' };
+      if (amountTime.from) amountParams.from = amountTime.from;
+      if (amountTime.to) amountParams.to = amountTime.to;
+      const tradeParams: Record<string, unknown> = { uid, format: 'rows' };
+      if (tradeTime.from) tradeParams.from = tradeTime.from;
+      if (tradeTime.to) tradeParams.to = tradeTime.to;
+
+      const amountRes = await execute(() =>
+        fetchAction<RebateStatRow[]>('getSalesIbRebateStatBySymbol', salesAccount.uid, amountParams),
+      );
+      if (!splitSymbols || !amountRes.success) return amountRes;
+      const tradeRes = await execute(() =>
+        fetchAction<RebateStatRow[]>('getSalesIbRebateStatBySymbol', salesAccount.uid, tradeParams),
+      );
+      if (!tradeRes.success) return tradeRes;
+      return {
+        success: true as const,
+        data: mergeSymbolRows(amountRes.data, tradeRes.data) as RebateStatRow[],
+      };
+    }
+
+    const params: Record<string, unknown> = { uid, format: 'rows' };
+    if (from) params.from = from;
+    if (to) params.to = to;
     return execute(() =>
       fetchAction<RebateStatRow[]>('getSalesIbRebateStatBySymbol', salesAccount.uid, params),
     );
-  }, [salesAccount, execute, useTradeStat]);
+  }, [salesAccount, execute, useTradeStat, isGoldShop]);
 
   const contractSizeOf = useCallback(
     (symbol: string) => goldShopContractSize(goldShop, symbol),
@@ -134,6 +168,8 @@ export function ViewRebateStatModal({ open, onOpenChange, account }: ViewRebateS
       amountColumnTitle={isClient ? t('fields.profit') : isAgent ? t('dashboard.rebateAmount') : undefined}
       categoryLabels={categoryLabels}
       splitDatePicker
+      rawDateForFetch={isGoldShop}
+      defaultCurrentMonth
     />
   );
 }

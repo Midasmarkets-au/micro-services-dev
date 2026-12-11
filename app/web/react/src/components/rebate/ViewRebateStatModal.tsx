@@ -83,6 +83,13 @@ export interface ViewRebateStatModalProps {
   volumeUnits?: { gram: string; lot: string };
   /** 日期筛选拆成开始时间、结束时间两个框（销售中心使用）。 */
   splitDatePicker?: boolean;
+  /**
+   * 金店销售：搜索时不走 MT5 交易日换算，直接把北京日历日（YYYY-MM-DD）传给 fetch 回调，
+   * 由回调自行按时间列基准（utc/mt5）换算。默认 false（沿用 convertTradeTime）。
+   */
+  rawDateForFetch?: boolean;
+  /** 打开时默认把时间筛选设为当月（月初至今），并按该区间加载。默认 false（不带时间）。 */
+  defaultCurrentMonth?: boolean;
 }
 
 interface RebateSymbolRow {
@@ -248,6 +255,12 @@ function formatGramValue(grams: number): string {
   return Number.isInteger(grams) ? String(grams) : grams.toFixed(2);
 }
 
+/** 当月区间：本月 1 号至今天。 */
+function getCurrentMonthRange(): DateRange {
+  const now = new Date();
+  return { from: new Date(now.getFullYear(), now.getMonth(), 1), to: now };
+}
+
 export function ViewRebateStatModal({
   open,
   onOpenChange,
@@ -263,6 +276,8 @@ export function ViewRebateStatModal({
   categoryLabels,
   volumeUnits,
   splitDatePicker = false,
+  rawDateForFetch = false,
+  defaultCurrentMonth = false,
 }: ViewRebateStatModalProps) {
   const t = useTranslations(translationNamespace);
   const amountCurrencyId = currencyFilter?.length === 1 ? currencyFilter[0] : 840;
@@ -308,22 +323,37 @@ export function ViewRebateStatModal({
     }
   }, [fetchChildStat, fetchRebateStat, rebateStatFormat, currencyFilter, contractSizeOf]);
 
+  // 按所选日期区间加载：金店销售原样下传北京日历日，其余走 MT5 交易日换算。
+  const fetchByRange = useCallback((uid: number, range?: DateRange) => {
+    const fromRaw = range?.from ? moment(range.from).format('YYYY-MM-DD') : null;
+    const toRaw = range?.to ? moment(range.to).format('YYYY-MM-DD') : null;
+    if (rawDateForFetch) {
+      fetchData(uid, fromRaw ?? undefined, toRaw ?? undefined);
+      return;
+    }
+    const [from, to] = convertTradeTime(fromRaw, toRaw);
+    fetchData(uid, from, to);
+  }, [rawDateForFetch, fetchData]);
+
   useEffect(() => {
     if (open && account) {
       setStats(null);
       setRebateList([]);
       setRebateTotals([]);
-      setDateRange(undefined);
-      fetchData(account.uid);
+      if (defaultCurrentMonth) {
+        const range = getCurrentMonthRange();
+        setDateRange(range);
+        fetchByRange(account.uid, range);
+      } else {
+        setDateRange(undefined);
+        fetchData(account.uid);
+      }
     }
-  }, [open, account, fetchData]);
+  }, [open, account, fetchData, fetchByRange, defaultCurrentMonth]);
 
   const handleSearch = () => {
     if (!account) return;
-    const fromRaw = dateRange?.from ? moment(dateRange.from).format('YYYY-MM-DD') : null;
-    const toRaw = dateRange?.to ? moment(dateRange.to).format('YYYY-MM-DD') : null;
-    const [from, to] = convertTradeTime(fromRaw, toRaw);
-    fetchData(account.uid, from, to);
+    fetchByRange(account.uid, dateRange);
   };
 
   const handleClear = () => {

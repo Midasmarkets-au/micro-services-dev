@@ -20,6 +20,7 @@ import type { SalesTransactionRecord, SalesTransactionListResponse } from '@/typ
 import { TradeFilter } from '@/components/TradeFilter';
 import type { TradeFilterValues } from '@/components/TradeFilter';
 import { TimeShow } from '@/components/TimeShow';
+import { useGoldShopSetting } from '../_components/goldShop';
 
 const FIXED_PARAMS: Record<string, unknown> = { isClosed: false };
 
@@ -46,6 +47,7 @@ export default function SalesTransactionPage() {
   executeRef.current = execute;
 
   const salesAccount = useSalesStore((s) => s.salesAccount);
+  const isGoldShop = Boolean(useGoldShopSetting(salesAccount?.uid)?.isGoldShop);
 
   const defaultFilterParam = useMemo<TradeFilterValues>(() => ({
     pageSize: 25,
@@ -218,6 +220,7 @@ export default function SalesTransactionPage() {
     <div className="flex flex-1 min-w-0 flex-col gap-5 rounded bg-surface p-5">
       <TradeFilter
         splitDatePicker
+        beijingTime={isGoldShop}
         type="transaction"
         filterOptions={['datePicker', 'target', 'allHistory']}
         defaultParam={defaultFilterParam}

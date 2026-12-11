@@ -355,7 +355,7 @@ export function RebateRuleEditModal({ open, onOpenChange, account, onSuccess }: 
         {!setting.selected ? null : (
           <>
             <div className="mb-3 flex items-center gap-2">
-              <div className="h-4 w-[3px] bg-[#800020]" />
+              <div className="h-4 w-[3px] bg-primary" />
               <span className="text-base font-medium">
                 {tAccount(`accountTypes.${at}`)}
               </span>
@@ -502,7 +502,7 @@ export function RebateRuleEditModal({ open, onOpenChange, account, onSuccess }: 
           </div>
         ) : (
           <div className="max-h-[70vh] overflow-auto">
-            <div className="mb-5 rounded-lg bg-[#ffecec] px-4 py-3 text-sm text-[#9f005b]">
+            <div className="mb-5 rounded-lg bg-primary-light px-4 py-3 text-sm text-primary">
               <div>
                 <span>{t('rebateEdit.existRule')}: </span>
                 <span className="mr-3">[A] {tTip('editRule_1')}</span>
